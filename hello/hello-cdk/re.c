@@ -27,7 +27,20 @@ DialectContext* hcContextCopy(const DialectContext* dc);
 HCContext* hcContextCreate(void);
 void hcContextDestroy(HCContext* c);
 void hcContextDestroyBase(DialectContext* dc);
-DialectValue hcContextField(const DialectContext* dc, const DialectFieldName name);
+DialectValue hcContextField(
+    const DialectContext* dc,
+    const DialectFieldName name
+);
+const char* hcContextRecentField(const DialectContext* dc);
+void hcContextSetField(
+    DialectContext* dc,
+    const DialectFieldName name,
+    DialectValue value
+);
+void hcContextSetRecentField(
+    DialectContext* dc,
+    const DialectFieldName name
+);
 
 // Implementation
 DialectContext* hcContextCopy(const DialectContext* dc) {
@@ -58,6 +71,14 @@ HCContext* hcContextCreate(void) {
     };
 
     return inst;
+}
+
+void hcContextDestroy(HCContext* c) {
+    free(c);
+}
+
+void hcContextDestroyBase(DialectContext* dc) {
+    hcContextDestroy((HCContext*)dc);
 }
 
 DialectValue hcContextField(
