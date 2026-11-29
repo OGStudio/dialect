@@ -27,6 +27,7 @@ DialectContext* hcContextCopy(const DialectContext* dc);
 HCContext* hcContextCreate(void);
 void hcContextDestroy(HCContext* c);
 void hcContextDestroyBase(DialectContext* dc);
+DialectValue hcContextField(const DialectContext* dc, const DialectFieldName name);
 
 // Implementation
 DialectContext* hcContextCopy(const DialectContext* dc) {
@@ -37,6 +38,44 @@ DialectContext* hcContextCopy(const DialectContext* dc) {
     copy->didSetup = orig->didSetup;
     return (DialectContext *)copy;
 }
+
+HCContext* hcContextCreate(void) {
+    var inst = (HCContext*)malloc(sizeof(HCContext));
+    if (inst == NULL) {
+        abort();
+    }
+
+    *inst = (HCContext){
+        .base = {
+            .copy = hcContextCopy,
+            .destroy = hcContextDestroyBase,
+            .field = hcContextField,
+            .recentField = hcContextRecentField,
+            .setField = hcContextSetField,
+            .setRecentField = hcContextSetRecentField,
+        },
+        .recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE,
+    };
+
+    return inst;
+}
+
+DialectValue hcContextField(
+    const DialectContext* dc,
+    const DialectFieldName name
+) {
+    var c = (const HCContext*)dc;
+
+    if (strcmp(name, "didLaunch") == 0) {
+        return dialectValueBool(c->didLaunch);
+    }
+    else if (strcmp(name, "didSetup") == 0) {
+        return dialectValueBool(c->didSetup);
+    }
+
+    return dialectValueString("unknown-field-name");
+}
+
 
 int main(void) {
 
