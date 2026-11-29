@@ -144,14 +144,19 @@ int main(void) {
 
     var c = hcContextCreate();
     var dc = (DialectContext *)c;
+    var ctrl = dialectControllerCreate(dc);
+    dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
 
-    dc->setField(dc, "didSetup", dialectValueBool(true));
+
+    dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
+
 
     var didSetup = dc->field(dc, "didSetup");
     printf("didSetup: '%s'\n", didSetup.as.boolean ? "true" : "false");
     var didLaunch = dc->field(dc, "didLaunch");
     printf("didLaunch: '%s'\n", didLaunch.as.boolean ? "true" : "false");
 
+    dialectControllerDestroy(ctrl);
     hcContextDestroy(c);
 
     return EXIT_SUCCESS;
