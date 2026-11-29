@@ -127,10 +127,11 @@ int main(void) {
     printf("Hello, world\n");
 
     var c = hcContextCreate();
-
     var dc = (DialectContext *)c;
-    var didSetup = dc->field(dc, "didSetup");
 
+    dc->setField(dc, "didSetup", dialectValueBool(true));
+
+    var didSetup = dc->field(dc, "didSetup");
     printf("didSetup: '%s'\n", didSetup.as.boolean ? "true" : "false");
 
     hcContextDestroy(c);
