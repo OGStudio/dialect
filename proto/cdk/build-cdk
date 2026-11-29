@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+SDIR=$(cd "$(dirname "$0")" && pwd -P)
+BUILD="$SDIR/.build"
+CDK=cdk-5.0-20260119
+ARCHIVE="$CDK.tgz"
+CHECKSUM=46bb68441e698a7b1f642e2564968a7700afef0386442afd5cf2e7b296d30ee5
+
+mkdir -p "$BUILD"
+cd "$BUILD"
+
+if [ ! -f "$CDK/.built" ]; then
+    curl -fsSL --retry 2 "https://invisible-island.net/archives/cdk/$ARCHIVE" -o "$ARCHIVE"
+    printf '%s  %s\n' "$CHECKSUM" "$ARCHIVE" | shasum -a 256 -c -
+    tar -xzf "$ARCHIVE"
+    (
+        cd "$CDK"
+        ./configure --enable-const --with-ncurses
+        make
+        touch .built
+    )
+fi
+
+"${CC:-cc}" -std=c99 -Wall -Wextra \
+    -I "$CDK/include" \
+    "$SDIR/main.c" "$CDK/libcdk.a" -lncurses \
+    -o "$BUILD/hello-platform"
