@@ -22,7 +22,7 @@ typedef struct {
     DialectFieldName recentField;
 } HCContext;
 
-// Forward declaration
+// HCContext "methods" forward declaration
 DialectContext* hcContextCopy(const DialectContext* dc);
 HCContext* hcContextCreate(void);
 void hcContextDestroy(HCContext* c);
@@ -42,7 +42,7 @@ void hcContextSetRecentField(
     const DialectFieldName name
 );
 
-// Implementation
+// HCContext "methods" implementation
 DialectContext* hcContextCopy(const DialectContext* dc) {
     var orig = (const HCContext*)dc;
     var copy = hcContextCreate();
@@ -123,6 +123,22 @@ void hcContextSetRecentField(
     dialectFieldNameAssign(((HCContext*)dc)->recentField, name);
 }
 
+// Should functions
+DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        strcmp(c->recentField, "didSetup") == 0 &&
+        !c->didLaunch
+    ) {
+        c->didLaunch = true;
+        dialectFieldNameAssign(c->recentField, "didLaunch");
+        return dc;
+    }
+
+    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    return dc;
+}
+
 int main(void) {
     printf("Hello, world\n");
 
@@ -133,6 +149,8 @@ int main(void) {
 
     var didSetup = dc->field(dc, "didSetup");
     printf("didSetup: '%s'\n", didSetup.as.boolean ? "true" : "false");
+    var didLaunch = dc->field(dc, "didLaunch");
+    printf("didLaunch: '%s'\n", didLaunch.as.boolean ? "true" : "false");
 
     hcContextDestroy(c);
 
