@@ -123,6 +123,22 @@ void hcContextSetRecentField(
     dialectFieldNameAssign(((HCContext*)dc)->recentField, name);
 }
 
+void logStateChanges(DialectContext* dc) {
+    var key = dc->recentField(dc);
+    var value = dc->field(dc, key);
+    const char* text = 
+        value.kind == D_VALUE_BOOL
+        ? (value.as.boolean ? "true" : "false")
+        : value.as.str;
+    fprintf(
+        stderr,
+        "ИГР HC k/v: '%s'/'%s'\n",
+        key,
+        text ? text : ""
+    );
+    dialectValueFree(&value);
+}
+
 // Should functions
 DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     var c = (HCContext*)dc;
@@ -149,16 +165,7 @@ int main(void) {
     // Debug
     dialectControllerRegisterCallback(ctrl, logStateChanges);
 
-
     dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
-
-
-    /*
-    var didSetup = dc->field(dc, "didSetup");
-    printf("didSetup: '%s'\n", didSetup.as.boolean ? "true" : "false");
-    var didLaunch = dc->field(dc, "didLaunch");
-    printf("didLaunch: '%s'\n", didLaunch.as.boolean ? "true" : "false");
-    */
 
     dialectControllerDestroy(ctrl);
     hcContextDestroy(c);
