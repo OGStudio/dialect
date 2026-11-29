@@ -9,6 +9,19 @@
 #include "../../core/c/DialectController.h"
 #include "../../core/c/registerOneliners.h"
 
+typedef struct {
+    DialectContext base;
+
+    bool didLaunch;
+    bool didSetup;
+
+    DialectFieldName recentField;
+} HCContext;
+
+HCContext* hcContextCreate(void);
+void hcContextDestroy(HCContext* c);
+void hcContextDestroyBase(DialectContext* dc);
+
 int main(void) {
 
   printf("Hello, world\n");
