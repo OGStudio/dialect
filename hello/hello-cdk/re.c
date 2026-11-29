@@ -124,8 +124,16 @@ void hcContextSetRecentField(
 }
 
 int main(void) {
+    printf("Hello, world\n");
 
-  printf("Hello, world\n");
+    var c = hcContextCreate();
 
-  return EXIT_SUCCESS;
+    var dc = (DialectContext *)c;
+    var didSetup = dc->field(dc, "didSetup");
+
+    printf("didSetup: '%s'\n", didSetup.as.boolean ? "true" : "false");
+
+    hcContextDestroy(c);
+
+    return EXIT_SUCCESS;
 }
