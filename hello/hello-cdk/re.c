@@ -97,6 +97,26 @@ DialectValue hcContextField(
     return dialectValueString("unknown-field-name");
 }
 
+const char* hcContextRecentField(const DialectContext* dc) {
+    return ((const HCContext*)dc)->recentField;
+}
+
+void hcContextSetField(
+    DialectContext* dc,
+    const DialectFieldName name,
+    DialectValue value
+) {
+    var c = (HCContext*)dc;
+
+    if (strcmp(name, "didLaunch") == 0) {
+        c->didLaunch = value.as.boolean;
+    }
+    else if (strcmp(name, "didSetup") == 0) {
+        c->didSetup = value.as.boolean;
+    }
+}
+
+
 
 int main(void) {
 
