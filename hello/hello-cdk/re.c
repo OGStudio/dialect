@@ -116,7 +116,12 @@ void hcContextSetField(
     }
 }
 
-
+void hcContextSetRecentField(
+    DialectContext* dc,
+    const DialectFieldName name
+) {
+    dialectFieldNameAssign(((HCContext*)dc)->recentField, name);
+}
 
 int main(void) {
 
