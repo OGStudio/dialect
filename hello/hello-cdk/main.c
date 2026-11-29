@@ -4,10 +4,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+const char GREETING[] = "<C></B>Hello, World!<!B>";
+
+struct {
+    unsigned long count;
+    CDKLABEL* label;
+} counter;
+
+void incrementCounter(CDKBUTTON* button) {
+    (void)button;
+    counter.count += counter.count == 7 ? 10 : 1;
+    char countText[64];
+    snprintf(countText, sizeof(countText), "<C>Count: '%lu'", counter.count);
+    const char* message[] = {GREETING, "", countText};
+    setCDKLabelMessage(counter.label, message, 3);
+}
+
 int runCounter(CDKSCREEN* screen) {
-    unsigned long count = 0;
-    char countText[64] = "<C>Press the button to count";
-    const char* message[] = {"<C></B>Hello, World!<!B>", "", countText};
+    const char* message[] = {GREETING, "", "<C>Press the button to count"};
     bool mouseEnabled = mousemask(BUTTON1_CLICKED, NULL) != 0;
     const char* keys[] = {
         mouseEnabled ? "Click or press Enter/Space to increment   Esc to quit"
@@ -15,10 +29,11 @@ int runCounter(CDKSCREEN* screen) {
     };
     int top = getmaxy(stdscr) / 2 - 4;
 
-    CDKLABEL* label = newCDKLabel(screen, CENTER, top, message, 3, FALSE, FALSE);
-    CDKBUTTON* button = newCDKButton(screen, CENTER, top + 4, "Increment", NULL, TRUE, FALSE);
-    CDKLABEL* help = newCDKLabel(screen, CENTER, top + 8, keys, 1, FALSE, FALSE);
-    if (label == NULL || button == NULL || help == NULL) {
+    counter.count = 0;
+    counter.label = newCDKLabel(screen, CENTER, top, message, 3, false, false);
+    CDKBUTTON* button = newCDKButton(screen, CENTER, top + 4, "Increment", incrementCounter, true, false);
+    CDKLABEL* help = newCDKLabel(screen, CENTER, top + 8, keys, 1, false, false);
+    if (counter.label == NULL || button == NULL || help == NULL) {
         return EXIT_FAILURE;
     }
 
@@ -34,11 +49,7 @@ int runCounter(CDKSCREEN* screen) {
             key = KEY_ENTER;
         }
 
-        if (injectCDKButton(button, (chtype)key) == 0) {
-            count += count == 7 ? 10 : 1;
-            snprintf(countText, sizeof(countText), "<C>Count: '%lu'", count);
-            setCDKLabelMessage(label, message, 3);
-        }
+        injectCDKButton(button, (chtype)key);
     }
 
     return button->exitType == vESCAPE_HIT ? EXIT_SUCCESS : EXIT_FAILURE;
