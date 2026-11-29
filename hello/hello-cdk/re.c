@@ -123,7 +123,10 @@ void hcContextSetRecentField(
     dialectFieldNameAssign(((HCContext*)dc)->recentField, name);
 }
 
-void logStateChanges(DialectContext* dc) {
+void otherLogStateChanges(
+    DialectContext* dc,
+    const char* prefix
+) {
     var key = dc->recentField(dc);
     var value = dc->field(dc, key);
     const char* text = 
@@ -132,11 +135,16 @@ void logStateChanges(DialectContext* dc) {
         : value.as.str;
     fprintf(
         stderr,
-        "ИГР HC k/v: '%s'/'%s'\n",
+        "ИГР %s k/v: '%s'/'%s'\n",
+        prefix,
         key,
         text ? text : ""
     );
     dialectValueFree(&value);
+}
+
+void hcLogStateChanges(DialectContext* dc) {
+    otherLogStateChanges(dc, "HC");
 }
 
 // Should functions
@@ -163,7 +171,7 @@ int main(void) {
     var ctrl = dialectControllerCreate(dc);
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
     // Debug
-    dialectControllerRegisterCallback(ctrl, logStateChanges);
+    dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
 
     dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
 
