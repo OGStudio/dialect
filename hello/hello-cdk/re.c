@@ -9,6 +9,10 @@
 #include "../../core/c/DialectController.h"
 #include "../../core/c/registerOneliners.h"
 
+#define var __auto_type
+
+// State
+
 typedef struct {
     DialectContext base;
 
@@ -18,9 +22,21 @@ typedef struct {
     DialectFieldName recentField;
 } HCContext;
 
+// Forward declaration
+DialectContext* hcContextCopy(const DialectContext* dc);
 HCContext* hcContextCreate(void);
 void hcContextDestroy(HCContext* c);
 void hcContextDestroyBase(DialectContext* dc);
+
+// Implementation
+DialectContext* hcContextCopy(const DialectContext* dc) {
+    var orig = (const HCContext*)dc;
+    var copy = hcContextCreate();
+    *copy = *orig;
+    copy->didLaunch = orig->didLaunch;
+    copy->didSetup = orig->didSetup;
+    return (DialectContext *)copy;
+}
 
 int main(void) {
 
