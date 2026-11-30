@@ -55,11 +55,11 @@ DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     return dc;
 }
 
-DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
+DialectContext* shouldChangeWillCreateScreen(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (c->recentField == F.didLaunch) {
-        c->willCreateScr = true;
-        c->recentField = F.willCreateScr;
+        c->willCreateScreen = true;
+        c->recentField = F.willCreateScreen;
         return dc;
     }
 
@@ -70,8 +70,8 @@ DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
 DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (
-        c->recentField == F.didCreateScr &&
-        c->didCreateScr
+        c->recentField == F.didCreateScreen &&
+        c->didCreateScreen
     ) {
         c->willCreateTxt = true;
         c->recentField = F.willCreateTxt;
@@ -82,11 +82,11 @@ DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
     return dc;
 }
 
-DialectContext* shouldChangeWillDestroyScr(DialectContext* dc) {
+DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (c->recentField == F.willTerminate) {
-        c->willDestroyScr = true;
-        c->recentField = F.willDestroyScr;
+        c->willDestroyScreen = true;
+        c->recentField = F.willDestroyScreen;
         return dc;
     }
 
@@ -125,11 +125,11 @@ HCVM* hcVM(void) {
 }
 
 // Effects
-void hcWillCreateScr(DialectContext* dc) {
+void hcWillCreateScreen(DialectContext* dc) {
     (void)dc;
     var screen = initCDKScreen(NULL);
     hcVM()->screen = screen;
-    hcSet(F.didCreateScr, dialectValueBool(screen != NULL));
+    hcSet(F.didCreateScreen, dialectValueBool(screen != NULL));
 }
 
 void hcWillCreateTxt(DialectContext* dc) {
@@ -149,13 +149,13 @@ void hcWillCreateTxt(DialectContext* dc) {
     hcSet(F.didCreateTxt, dialectValueBool(label != NULL));
 }
 
-void hcWillDestroyScr(DialectContext* dc) {
+void hcWillDestroyScreen(DialectContext* dc) {
     var c = (const HCContext*)dc;
-    if (c->didCreateScr) {
+    if (c->didCreateScreen) {
         destroyCDKScreen(hcVM()->screen);
     }
     endCDK();
-    hcSet(F.didDestroyScr, dialectValueBool(true));
+    hcSet(F.didDestroyScreen, dialectValueBool(true));
 }
 
 int main(void) {
@@ -166,17 +166,17 @@ int main(void) {
     hcComponent()->ctrl = dialectControllerCreate(dc);
     var ctrl = hcComponent()->ctrl;
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
-    dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScr);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScreen);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateTxt);
-    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScr);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScreen);
     // Debug print
     dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
 
     // Oneliners
     const DialectOneliner oneliners[] = {
-        {F.willCreateScr, hcWillCreateScr},
+        {F.willCreateScreen, hcWillCreateScreen},
         {F.willCreateTxt, hcWillCreateTxt},
-        {F.willDestroyScr, hcWillDestroyScr},
+        {F.willDestroyScreen, hcWillDestroyScreen},
     };
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 

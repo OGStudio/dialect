@@ -4,14 +4,14 @@
 #include <DialectContext.h>
 
 extern const struct {
-    int didCreateScr;
+    int didCreateScreen;
     int didCreateTxt;
-    int didDestroyScr;
+    int didDestroyScreen;
     int didLaunch;
     int didSetup;
-    int willCreateScr;
+    int willCreateScreen;
     int willCreateTxt;
-    int willDestroyScr;
+    int willDestroyScreen;
     int willTerminate;
 } F;
 
@@ -20,14 +20,14 @@ extern const struct {
 typedef struct {
     DialectContext base;
 
-    bool didCreateScr;
+    bool didCreateScreen;
     bool didCreateTxt;
-    bool didDestroyScr;
+    bool didDestroyScreen;
     bool didLaunch;
     bool didSetup;
-    bool willCreateScr;
+    bool willCreateScreen;
     bool willCreateTxt;
-    bool willDestroyScr;
+    bool willDestroyScreen;
     bool willTerminate;
 
     int recentField;
@@ -57,14 +57,14 @@ void hcContextSetRecentField(
 #if defined(DIALECT_IMPLEMENTATION)
 
 __typeof__(F) F = {
-    .didCreateScr = 1,
+    .didCreateScreen = 1,
     .didCreateTxt = 2,
-    .didDestroyScr = 3,
+    .didDestroyScreen = 3,
     .didLaunch = 4,
     .didSetup = 5,
-    .willCreateScr = 6,
+    .willCreateScreen = 6,
     .willCreateTxt = 7,
-    .willDestroyScr = 8,
+    .willDestroyScreen = 8,
     .willTerminate = 9,
 };
 
@@ -114,14 +114,14 @@ DialectValue hcContextField(
 ) {
     var c = (const HCContext*)dc;
 
-    if (field == F.didCreateScr) {
-        return dialectValueBool(c->didCreateScr);
+    if (field == F.didCreateScreen) {
+        return dialectValueBool(c->didCreateScreen);
     }
     else if (field == F.didCreateTxt) {
         return dialectValueBool(c->didCreateTxt);
     }
-    else if (field == F.didDestroyScr) {
-        return dialectValueBool(c->didDestroyScr);
+    else if (field == F.didDestroyScreen) {
+        return dialectValueBool(c->didDestroyScreen);
     }
     else if (field == F.didLaunch) {
         return dialectValueBool(c->didLaunch);
@@ -129,14 +129,14 @@ DialectValue hcContextField(
     else if (field == F.didSetup) {
         return dialectValueBool(c->didSetup);
     }
-    else if (field == F.willCreateScr) {
-        return dialectValueBool(c->willCreateScr);
+    else if (field == F.willCreateScreen) {
+        return dialectValueBool(c->willCreateScreen);
     }
     else if (field == F.willCreateTxt) {
         return dialectValueBool(c->willCreateTxt);
     }
-    else if (field == F.willDestroyScr) {
-        return dialectValueBool(c->willDestroyScr);
+    else if (field == F.willDestroyScreen) {
+        return dialectValueBool(c->willDestroyScreen);
     }
     else if (field == F.willTerminate) {
         return dialectValueBool(c->willTerminate);
@@ -156,14 +156,14 @@ void hcContextSetField(
 ) {
     var c = (HCContext*)dc;
 
-    if (field == F.didCreateScr) {
-        c->didCreateScr = value.as.boolean;
+    if (field == F.didCreateScreen) {
+        c->didCreateScreen = value.as.boolean;
     }
     else if (field == F.didCreateTxt) {
         c->didCreateTxt = value.as.boolean;
     }
-    else if (field == F.didDestroyScr) {
-        c->didDestroyScr = value.as.boolean;
+    else if (field == F.didDestroyScreen) {
+        c->didDestroyScreen = value.as.boolean;
     }
     else if (field == F.didLaunch) {
         c->didLaunch = value.as.boolean;
@@ -171,14 +171,14 @@ void hcContextSetField(
     else if (field == F.didSetup) {
         c->didSetup = value.as.boolean;
     }
-    else if (field == F.willCreateScr) {
-        c->willCreateScr = value.as.boolean;
+    else if (field == F.willCreateScreen) {
+        c->willCreateScreen = value.as.boolean;
     }
     else if (field == F.willCreateTxt) {
         c->willCreateTxt = value.as.boolean;
     }
-    else if (field == F.willDestroyScr) {
-        c->willDestroyScr = value.as.boolean;
+    else if (field == F.willDestroyScreen) {
+        c->willDestroyScreen = value.as.boolean;
     }
     else if (field == F.willTerminate) {
         c->willTerminate = value.as.boolean;
