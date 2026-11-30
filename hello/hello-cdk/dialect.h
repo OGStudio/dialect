@@ -3,7 +3,7 @@
 
 #include <DialectContext.h>
 
-extern const struct HCFields {
+extern const struct {
     DialectFieldName didCreateScr;
     DialectFieldName didCreateTxt;
     DialectFieldName didDestroyScr;
@@ -56,7 +56,7 @@ void hcContextSetRecentField(
 
 #if defined(DIALECT_IMPLEMENTATION)
 
-const struct HCFields F = {
+__typeof__(F) F = {
     .didCreateScr = "didCreateScr",
     .didCreateTxt = "didCreateTxt",
     .didDestroyScr = "didDestroyScr",
