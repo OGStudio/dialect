@@ -1,3 +1,4 @@
+#include <cdk.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,12 +13,14 @@
 #define var __auto_type
 
 // State
-
 typedef struct {
     DialectContext base;
 
+    bool didCreateScr;
     bool didLaunch;
     bool didSetup;
+    bool willCreateScr;
+    bool willDestroyScr;
 
     DialectFieldName recentField;
 } HCContext;
@@ -87,11 +90,20 @@ DialectValue hcContextField(
 ) {
     var c = (const HCContext*)dc;
 
-    if (strcmp(name, "didLaunch") == 0) {
+    if (strcmp(name, "didCreateScr") == 0) {
+        return dialectValueBool(c->didCreateScr);
+    }
+    else if (strcmp(name, "didLaunch") == 0) {
         return dialectValueBool(c->didLaunch);
     }
     else if (strcmp(name, "didSetup") == 0) {
         return dialectValueBool(c->didSetup);
+    }
+    else if (strcmp(name, "willCreateScr") == 0) {
+        return dialectValueBool(c->willCreateScr);
+    }
+    else if (strcmp(name, "willDestroyScr") == 0) {
+        return dialectValueBool(c->willDestroyScr);
     }
 
     return dialectValueString("unknown-field-name");
@@ -108,11 +120,20 @@ void hcContextSetField(
 ) {
     var c = (HCContext*)dc;
 
-    if (strcmp(name, "didLaunch") == 0) {
+    if (strcmp(name, "didCreateScr") == 0) {
+        c->didCreateScr = value.as.boolean;
+    }
+    else if (strcmp(name, "didLaunch") == 0) {
         c->didLaunch = value.as.boolean;
     }
     else if (strcmp(name, "didSetup") == 0) {
         c->didSetup = value.as.boolean;
+    }
+    else if (strcmp(name, "willCreateScr") == 0) {
+        c->willCreateScr = value.as.boolean;
+    }
+    else if (strcmp(name, "willDestroyScr") == 0) {
+        c->willDestroyScr = value.as.boolean;
     }
 }
 
@@ -163,15 +184,77 @@ DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     return dc;
 }
 
+DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (strcmp(c->recentField, "didLaunch") == 0) {
+        c->willCreateScr = true;
+        dialectFieldNameAssign(c->recentField, "willCreateScr");
+        return dc;
+    }
+
+    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    return dc;
+}
+
+// Component
+typedef struct {
+    DialectController* ctrl;
+} HCComponent;
+
+HCComponent* hcComponent(void) {
+    static HCComponent cmp;
+    return &cmp;
+}
+
+void hcSet(
+    DialectFieldName name,
+    DialectValue value
+) {
+    var ctrl = hcComponent()->ctrl;
+    dialectControllerSet(ctrl, name, value);
+}
+
+// VM
+typedef struct {
+    int inputKey;
+    CDKLABEL* label;
+    CDKSCREEN* screen;
+} HCVM;
+
+HCVM* hcVM(void) {
+    static HCVM vm;
+    return &vm;
+}
+
+// Effects
+void hcWillCreateScr(DialectContext* dc) {
+    (void)dc;
+    hcVM()->screen = initCDKScreen(NULL);
+    hcSet("didCreateScr", dialectValueBool(true));
+}
+
+void hcWillDestroyScr(DialectContext* dc) {
+    (void)dc;
+}
+
 int main(void) {
     printf("Hello, world\n");
 
     var c = hcContextCreate();
     var dc = (DialectContext *)c;
-    var ctrl = dialectControllerCreate(dc);
+    hcComponent()->ctrl = dialectControllerCreate(dc);
+    var ctrl = hcComponent()->ctrl;
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
-    // Debug
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScr);
+    // Debug print
     dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
+
+    // Oneliners
+    const DialectOneliner oneliners[] = {
+        {"willCreateScr", hcWillCreateScr},
+        {"willDestroyScr", hcWillDestroyScr},
+    };
+    dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 
     dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
 
