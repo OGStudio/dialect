@@ -17,10 +17,12 @@ typedef struct {
     DialectContext base;
 
     bool didCreateScr;
+    bool didDestroyScr;
     bool didLaunch;
     bool didSetup;
     bool willCreateScr;
     bool willDestroyScr;
+    bool willTerminate;
 
     DialectFieldName recentField;
 } HCContext;
@@ -93,6 +95,9 @@ DialectValue hcContextField(
     if (strcmp(name, "didCreateScr") == 0) {
         return dialectValueBool(c->didCreateScr);
     }
+    else if (strcmp(name, "didDestroyScr") == 0) {
+        return dialectValueBool(c->didDestroyScr);
+    }
     else if (strcmp(name, "didLaunch") == 0) {
         return dialectValueBool(c->didLaunch);
     }
@@ -104,6 +109,9 @@ DialectValue hcContextField(
     }
     else if (strcmp(name, "willDestroyScr") == 0) {
         return dialectValueBool(c->willDestroyScr);
+    }
+    else if (strcmp(name, "willTerminate") == 0) {
+        return dialectValueBool(c->willTerminate);
     }
 
     return dialectValueString("unknown-field-name");
@@ -123,6 +131,9 @@ void hcContextSetField(
     if (strcmp(name, "didCreateScr") == 0) {
         c->didCreateScr = value.as.boolean;
     }
+    else if (strcmp(name, "didDestroyScr") == 0) {
+        c->didDestroyScr = value.as.boolean;
+    }
     else if (strcmp(name, "didLaunch") == 0) {
         c->didLaunch = value.as.boolean;
     }
@@ -134,6 +145,9 @@ void hcContextSetField(
     }
     else if (strcmp(name, "willDestroyScr") == 0) {
         c->willDestroyScr = value.as.boolean;
+    }
+    else if (strcmp(name, "willTerminate") == 0) {
+        c->willTerminate = value.as.boolean;
     }
 }
 
@@ -196,6 +210,18 @@ DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
     return dc;
 }
 
+DialectContext* shouldChangeWillDestroyScr(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (strcmp(c->recentField, "willTerminate") == 0) {
+        c->willDestroyScr = true;
+        dialectFieldNameAssign(c->recentField, "willDestroyScr");
+        return dc;
+    }
+
+    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    return dc;
+}
+
 // Component
 typedef struct {
     DialectController* ctrl;
@@ -235,6 +261,8 @@ void hcWillCreateScr(DialectContext* dc) {
 
 void hcWillDestroyScr(DialectContext* dc) {
     (void)dc;
+    endCDK();
+    hcSet("didDestroyScr", dialectValueBool(true));
 }
 
 int main(void) {
@@ -246,6 +274,7 @@ int main(void) {
     var ctrl = hcComponent()->ctrl;
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScr);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScr);
     // Debug print
     dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
 
@@ -257,6 +286,10 @@ int main(void) {
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 
     dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
+
+    // TODO Future main loop place
+
+    dialectControllerSet(ctrl, "willTerminate", dialectValueBool(true));
 
     dialectControllerDestroy(ctrl);
     hcContextDestroy(c);
