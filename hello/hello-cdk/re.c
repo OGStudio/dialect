@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "dialect.h"
+
 #define DIALECT_CONTEXT_IMPLEMENTATION
 #define DIALECT_CONTROLLER_IMPLEMENTATION
 #define REGISTER_ONELINERS_IMPLEMENTATION
@@ -12,22 +14,6 @@
 
 #define var __auto_type
 
-// State
-typedef struct {
-    DialectContext base;
-
-    bool didCreateScr;
-    bool didCreateTxt;
-    bool didDestroyScr;
-    bool didLaunch;
-    bool didSetup;
-    bool willCreateScr;
-    bool willCreateTxt;
-    bool willDestroyScr;
-    bool willTerminate;
-
-    DialectFieldName recentField;
-} HCContext;
 
 // HCContext "methods" forward declaration
 DialectContext* hcContextCopy(const DialectContext* dc);
