@@ -10,10 +10,10 @@
 #include <DialectController.h>
 #include <registerOneliners.h>
 
+#define var __auto_type
+
 #define DIALECT_IMPLEMENTATION
 #include "dialect.h"
-
-#define var __auto_type
 
 void otherLogStateChanges(
     DialectContext* dc,
