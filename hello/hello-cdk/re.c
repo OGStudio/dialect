@@ -43,11 +43,11 @@ void hcLogStateChanges(DialectContext* dc) {
 DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (
-        strcmp(c->recentField, "didSetup") == 0 &&
+        strcmp(c->recentField, F.didSetup) == 0 &&
         !c->didLaunch
     ) {
         c->didLaunch = true;
-        dialectFieldNameAssign(c->recentField, "didLaunch");
+        dialectFieldNameAssign(c->recentField, F.didLaunch);
         return dc;
     }
 
@@ -57,9 +57,9 @@ DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
 
 DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (strcmp(c->recentField, "didLaunch") == 0) {
+    if (strcmp(c->recentField, F.didLaunch) == 0) {
         c->willCreateScr = true;
-        dialectFieldNameAssign(c->recentField, "willCreateScr");
+        dialectFieldNameAssign(c->recentField, F.willCreateScr);
         return dc;
     }
 
@@ -70,11 +70,11 @@ DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
 DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (
-        strcmp(c->recentField, "didCreateScr") == 0 &&
+        strcmp(c->recentField, F.didCreateScr) == 0 &&
         c->didCreateScr
     ) {
         c->willCreateTxt = true;
-        dialectFieldNameAssign(c->recentField, "willCreateTxt");
+        dialectFieldNameAssign(c->recentField, F.willCreateTxt);
         return dc;
     }
 
@@ -84,9 +84,9 @@ DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
 
 DialectContext* shouldChangeWillDestroyScr(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (strcmp(c->recentField, "willTerminate") == 0) {
+    if (strcmp(c->recentField, F.willTerminate) == 0) {
         c->willDestroyScr = true;
-        dialectFieldNameAssign(c->recentField, "willDestroyScr");
+        dialectFieldNameAssign(c->recentField, F.willDestroyScr);
         return dc;
     }
 
@@ -105,7 +105,7 @@ HCComponent* hcComponent(void) {
 }
 
 void hcSet(
-    DialectFieldName name,
+    const DialectFieldName name,
     DialectValue value
 ) {
     var ctrl = hcComponent()->ctrl;
@@ -129,7 +129,7 @@ void hcWillCreateScr(DialectContext* dc) {
     (void)dc;
     var screen = initCDKScreen(NULL);
     hcVM()->screen = screen;
-    hcSet("didCreateScr", dialectValueBool(screen != NULL));
+    hcSet(F.didCreateScr, dialectValueBool(screen != NULL));
 }
 
 void hcWillCreateTxt(DialectContext* dc) {
@@ -146,7 +146,7 @@ void hcWillCreateTxt(DialectContext* dc) {
         false
     );
     vm->label = label;
-    hcSet("didCreateTxt", dialectValueBool(label != NULL));
+    hcSet(F.didCreateTxt, dialectValueBool(label != NULL));
 }
 
 void hcWillDestroyScr(DialectContext* dc) {
@@ -155,7 +155,7 @@ void hcWillDestroyScr(DialectContext* dc) {
         destroyCDKScreen(hcVM()->screen);
     }
     endCDK();
-    hcSet("didDestroyScr", dialectValueBool(true));
+    hcSet(F.didDestroyScr, dialectValueBool(true));
 }
 
 int main(void) {
@@ -180,11 +180,11 @@ int main(void) {
     };
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 
-    dialectControllerSet(ctrl, "didSetup", dialectValueBool(true));
+    dialectControllerSet(ctrl, F.didSetup, dialectValueBool(true));
 
     // TODO Future main loop place
 
-    dialectControllerSet(ctrl, "willTerminate", dialectValueBool(true));
+    dialectControllerSet(ctrl, F.willTerminate, dialectValueBool(true));
 
     dialectControllerDestroy(ctrl);
     hcContextDestroy(c);

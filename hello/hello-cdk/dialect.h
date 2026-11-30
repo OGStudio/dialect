@@ -3,6 +3,18 @@
 
 #include <DialectContext.h>
 
+extern const struct HCFields {
+    DialectFieldName didCreateScr;
+    DialectFieldName didCreateTxt;
+    DialectFieldName didDestroyScr;
+    DialectFieldName didLaunch;
+    DialectFieldName didSetup;
+    DialectFieldName willCreateScr;
+    DialectFieldName willCreateTxt;
+    DialectFieldName willDestroyScr;
+    DialectFieldName willTerminate;
+} F;
+
 // State
 
 typedef struct {
@@ -43,6 +55,18 @@ void hcContextSetRecentField(
 );
 
 #if defined(DIALECT_IMPLEMENTATION)
+
+const struct HCFields F = {
+    .didCreateScr = "didCreateScr",
+    .didCreateTxt = "didCreateTxt",
+    .didDestroyScr = "didDestroyScr",
+    .didLaunch = "didLaunch",
+    .didSetup = "didSetup",
+    .willCreateScr = "willCreateScr",
+    .willCreateTxt = "willCreateTxt",
+    .willDestroyScr = "willDestroyScr",
+    .willTerminate = "willTerminate",
+};
 
 // Implementation of "methods"
 
@@ -90,31 +114,31 @@ DialectValue hcContextField(
 ) {
     var c = (const HCContext*)dc;
 
-    if (strcmp(name, "didCreateScr") == 0) {
+    if (strcmp(name, F.didCreateScr) == 0) {
         return dialectValueBool(c->didCreateScr);
     }
-    else if (strcmp(name, "didCreateTxt") == 0) {
+    else if (strcmp(name, F.didCreateTxt) == 0) {
         return dialectValueBool(c->didCreateTxt);
     }
-    else if (strcmp(name, "didDestroyScr") == 0) {
+    else if (strcmp(name, F.didDestroyScr) == 0) {
         return dialectValueBool(c->didDestroyScr);
     }
-    else if (strcmp(name, "didLaunch") == 0) {
+    else if (strcmp(name, F.didLaunch) == 0) {
         return dialectValueBool(c->didLaunch);
     }
-    else if (strcmp(name, "didSetup") == 0) {
+    else if (strcmp(name, F.didSetup) == 0) {
         return dialectValueBool(c->didSetup);
     }
-    else if (strcmp(name, "willCreateScr") == 0) {
+    else if (strcmp(name, F.willCreateScr) == 0) {
         return dialectValueBool(c->willCreateScr);
     }
-    else if (strcmp(name, "willCreateTxt") == 0) {
+    else if (strcmp(name, F.willCreateTxt) == 0) {
         return dialectValueBool(c->willCreateTxt);
     }
-    else if (strcmp(name, "willDestroyScr") == 0) {
+    else if (strcmp(name, F.willDestroyScr) == 0) {
         return dialectValueBool(c->willDestroyScr);
     }
-    else if (strcmp(name, "willTerminate") == 0) {
+    else if (strcmp(name, F.willTerminate) == 0) {
         return dialectValueBool(c->willTerminate);
     }
 
@@ -132,31 +156,31 @@ void hcContextSetField(
 ) {
     var c = (HCContext*)dc;
 
-    if (strcmp(name, "didCreateScr") == 0) {
+    if (strcmp(name, F.didCreateScr) == 0) {
         c->didCreateScr = value.as.boolean;
     }
-    else if (strcmp(name, "didCreateTxt") == 0) {
+    else if (strcmp(name, F.didCreateTxt) == 0) {
         c->didCreateTxt = value.as.boolean;
     }
-    else if (strcmp(name, "didDestroyScr") == 0) {
+    else if (strcmp(name, F.didDestroyScr) == 0) {
         c->didDestroyScr = value.as.boolean;
     }
-    else if (strcmp(name, "didLaunch") == 0) {
+    else if (strcmp(name, F.didLaunch) == 0) {
         c->didLaunch = value.as.boolean;
     }
-    else if (strcmp(name, "didSetup") == 0) {
+    else if (strcmp(name, F.didSetup) == 0) {
         c->didSetup = value.as.boolean;
     }
-    else if (strcmp(name, "willCreateScr") == 0) {
+    else if (strcmp(name, F.willCreateScr) == 0) {
         c->willCreateScr = value.as.boolean;
     }
-    else if (strcmp(name, "willCreateTxt") == 0) {
+    else if (strcmp(name, F.willCreateTxt) == 0) {
         c->willCreateTxt = value.as.boolean;
     }
-    else if (strcmp(name, "willDestroyScr") == 0) {
+    else if (strcmp(name, F.willDestroyScr) == 0) {
         c->willDestroyScr = value.as.boolean;
     }
-    else if (strcmp(name, "willTerminate") == 0) {
+    else if (strcmp(name, F.willTerminate) == 0) {
         c->willTerminate = value.as.boolean;
     }
 }
