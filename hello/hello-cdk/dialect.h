@@ -3,6 +3,8 @@
 
 #include <DialectContext.h>
 
+// F declaration
+
 extern const struct {
     int didCreateScreen;
     int didCreateTxt;
@@ -14,6 +16,8 @@ extern const struct {
     int willDestroyScreen;
     int willTerminate;
 } F;
+
+const char* dialectFString(int field);
 
 // State
 
@@ -56,6 +60,8 @@ void hcContextSetRecentField(
 
 #if defined(DIALECT_IMPLEMENTATION)
 
+// F implementation
+
 __typeof__(F) F = {
     .didCreateScreen = 1,
     .didCreateTxt = 2,
@@ -67,6 +73,41 @@ __typeof__(F) F = {
     .willDestroyScreen = 8,
     .willTerminate = 9,
 };
+
+const char* dialectFString(int field) {
+    if (field == F.didCreateScreen) {
+        return "didCreateScreen";
+    }
+    if (field == F.didCreateTxt) {
+        return "didCreateTxt";
+    }
+    if (field == F.didDestroyScreen) {
+        return "didDestroyScreen";
+    }
+    if (field == F.didLaunch) {
+        return "didLaunch";
+    }
+    if (field == F.didSetup) {
+        return "didSetup";
+    }
+    if (field == F.willCreateScreen) {
+        return "willCreateScreen";
+    }
+    if (field == F.willCreateTxt) {
+        return "willCreateTxt";
+    }
+    if (field == F.willDestroyScreen) {
+        return "willDestroyScreen";
+    }
+    if (field == F.willTerminate) {
+        return "willTerminate";
+    }
+    if (field == DIALECT_CONTEXT_RECENT_FIELD_NONE) {
+        return "none";
+    }
+
+    return "unknown-field-name";
+}
 
 // Implementation of "methods"
 

@@ -27,9 +27,9 @@ void otherLogStateChanges(
         : value.as.str;
     fprintf(
         stderr,
-        "ИГР %s k/v: '%d'/'%s'\n",
+        "ИГР %s k/v: '%s'/'%s'\n",
         prefix,
-        key,
+        dialectFString(key),
         text ? text : ""
     );
     dialectValueFree(&value);
