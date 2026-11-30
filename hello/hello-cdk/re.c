@@ -255,12 +255,16 @@ HCVM* hcVM(void) {
 // Effects
 void hcWillCreateScr(DialectContext* dc) {
     (void)dc;
-    hcVM()->screen = initCDKScreen(NULL);
-    hcSet("didCreateScr", dialectValueBool(true));
+    var screen = initCDKScreen(NULL);
+    hcVM()->screen = screen;
+    hcSet("didCreateScr", dialectValueBool(screen != NULL));
 }
 
 void hcWillDestroyScr(DialectContext* dc) {
-    (void)dc;
+    var c = (const HCContext*)dc;
+    if (c->didCreateScr) {
+        destroyCDKScreen(hcVM()->screen);
+    }
     endCDK();
     hcSet("didDestroyScr", dialectValueBool(true));
 }
