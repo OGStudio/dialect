@@ -7,14 +7,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-// Reusable "none" constant
-#define DIALECT_CONTEXT_RECENT_FIELD_NONE "none"
-
-// Includes the terminating null byte.
-#define DIALECT_FIELD_NAME_CAPACITY 16
-typedef char DialectFieldName[DIALECT_FIELD_NAME_CAPACITY];
-// Array parameters decay to pointers in C. Copy incoming names into this type
-// with dialectFieldNameAssign before storing them.
+// Field IDs are defined by the concrete context. Zero means no field.
+#define DIALECT_CONTEXT_RECENT_FIELD_NONE 0
 
 // A value of a context field (mirrors Swift `Any`)
 typedef enum {
@@ -61,29 +55,21 @@ struct DialectContext {
     void (*destroy)(DialectContext* ctx);
     DialectValue (*field)(
         const DialectContext* ctx,
-        const DialectFieldName name
+        int field
     );
-    // Borrowed view of the concrete context's DialectFieldName storage.
-    const char* (*recentField)(const DialectContext* ctx);
+    int (*recentField)(const DialectContext* ctx);
     void (*setField)(
         DialectContext* ctx,
-        const DialectFieldName name,
+        int field,
         DialectValue value
     );
     void (*setRecentField)(
         DialectContext* ctx,
-        const DialectFieldName name
+        int field
     );
 };
 
 typedef void (*DialectCallback)(DialectContext* ctx);
-
-// Copies a field name, truncating to capacity - 1 bytes and null-terminating it.
-// NULL becomes an empty name. Source and destination may overlap.
-void dialectFieldNameAssign(
-    DialectFieldName destination,
-    const char* source
-);
 
 // DialectValue helpers
 DialectValue dialectValueBool(bool b);
@@ -98,17 +84,6 @@ DialectValue dialectValueString(const char* s);
 
 #include <stdlib.h>
 #include <string.h>
-
-void dialectFieldNameAssign(
-    DialectFieldName destination,
-    const char* source
-) {
-    size_t length = source == NULL ? 0 : strnlen(source, DIALECT_FIELD_NAME_CAPACITY - 1);
-    if (length > 0) {
-        memmove(destination, source, length);
-    }
-    destination[length] = '\0';
-}
 
 DialectValue dialectValueBool(bool b) {
     DialectValue v;

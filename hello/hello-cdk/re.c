@@ -19,7 +19,7 @@ void otherLogStateChanges(
     DialectContext* dc,
     const char* prefix
 ) {
-    var key = dc->recentField(dc);
+    int key = dc->recentField(dc);
     var value = dc->field(dc, key);
     const char* text = 
         value.kind == D_VALUE_BOOL
@@ -27,7 +27,7 @@ void otherLogStateChanges(
         : value.as.str;
     fprintf(
         stderr,
-        "ИГР %s k/v: '%s'/'%s'\n",
+        "ИГР %s k/v: '%d'/'%s'\n",
         prefix,
         key,
         text ? text : ""
@@ -43,54 +43,54 @@ void hcLogStateChanges(DialectContext* dc) {
 DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (
-        strcmp(c->recentField, F.didSetup) == 0 &&
+        c->recentField == F.didSetup &&
         !c->didLaunch
     ) {
         c->didLaunch = true;
-        dialectFieldNameAssign(c->recentField, F.didLaunch);
+        c->recentField = F.didLaunch;
         return dc;
     }
 
-    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return dc;
 }
 
 DialectContext* shouldChangeWillCreateScr(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (strcmp(c->recentField, F.didLaunch) == 0) {
+    if (c->recentField == F.didLaunch) {
         c->willCreateScr = true;
-        dialectFieldNameAssign(c->recentField, F.willCreateScr);
+        c->recentField = F.willCreateScr;
         return dc;
     }
 
-    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return dc;
 }
 
 DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (
-        strcmp(c->recentField, F.didCreateScr) == 0 &&
+        c->recentField == F.didCreateScr &&
         c->didCreateScr
     ) {
         c->willCreateTxt = true;
-        dialectFieldNameAssign(c->recentField, F.willCreateTxt);
+        c->recentField = F.willCreateTxt;
         return dc;
     }
 
-    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return dc;
 }
 
 DialectContext* shouldChangeWillDestroyScr(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (strcmp(c->recentField, F.willTerminate) == 0) {
+    if (c->recentField == F.willTerminate) {
         c->willDestroyScr = true;
-        dialectFieldNameAssign(c->recentField, F.willDestroyScr);
+        c->recentField = F.willDestroyScr;
         return dc;
     }
 
-    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return dc;
 }
 
@@ -105,11 +105,11 @@ HCComponent* hcComponent(void) {
 }
 
 void hcSet(
-    const DialectFieldName name,
+    int field,
     DialectValue value
 ) {
     var ctrl = hcComponent()->ctrl;
-    dialectControllerSet(ctrl, name, value);
+    dialectControllerSet(ctrl, field, value);
 }
 
 // VM
@@ -174,9 +174,9 @@ int main(void) {
 
     // Oneliners
     const DialectOneliner oneliners[] = {
-        {"willCreateScr", hcWillCreateScr},
-        {"willCreateTxt", hcWillCreateTxt},
-        {"willDestroyScr", hcWillDestroyScr},
+        {F.willCreateScr, hcWillCreateScr},
+        {F.willCreateTxt, hcWillCreateTxt},
+        {F.willDestroyScr, hcWillDestroyScr},
     };
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 

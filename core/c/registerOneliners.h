@@ -9,7 +9,7 @@
 struct DialectController;
 
 typedef struct {
-    DialectFieldName field;
+    int field;
     DialectCallback cb;
 } DialectOneliner;
 
@@ -52,7 +52,7 @@ void dialectRegisterOneliners(
     }
     for (size_t i = 0; i < count; i++) {
         DialectCallbackEntry* entry = &callbacks[ctrl->callbacksCount + i];
-        dialectFieldNameAssign(entry->fieldName, items[i].field);
+        entry->field = items[i].field;
         entry->cb = items[i].cb;
     }
     free(ctrl->callbacks);

@@ -4,15 +4,15 @@
 #include <DialectContext.h>
 
 extern const struct {
-    DialectFieldName didCreateScr;
-    DialectFieldName didCreateTxt;
-    DialectFieldName didDestroyScr;
-    DialectFieldName didLaunch;
-    DialectFieldName didSetup;
-    DialectFieldName willCreateScr;
-    DialectFieldName willCreateTxt;
-    DialectFieldName willDestroyScr;
-    DialectFieldName willTerminate;
+    int didCreateScr;
+    int didCreateTxt;
+    int didDestroyScr;
+    int didLaunch;
+    int didSetup;
+    int willCreateScr;
+    int willCreateTxt;
+    int willDestroyScr;
+    int willTerminate;
 } F;
 
 // State
@@ -30,7 +30,7 @@ typedef struct {
     bool willDestroyScr;
     bool willTerminate;
 
-    DialectFieldName recentField;
+    int recentField;
 } HCContext;
 
 // Forward declarations of "methods"
@@ -41,31 +41,31 @@ void hcContextDestroy(HCContext* c);
 void hcContextDestroyBase(DialectContext* dc);
 DialectValue hcContextField(
     const DialectContext* dc,
-    const DialectFieldName name
+    int field
 );
-const char* hcContextRecentField(const DialectContext* dc);
+int hcContextRecentField(const DialectContext* dc);
 void hcContextSetField(
     DialectContext* dc,
-    const DialectFieldName name,
+    int field,
     DialectValue value
 );
 void hcContextSetRecentField(
     DialectContext* dc,
-    const DialectFieldName name
+    int field
 );
 
 #if defined(DIALECT_IMPLEMENTATION)
 
 __typeof__(F) F = {
-    .didCreateScr = "didCreateScr",
-    .didCreateTxt = "didCreateTxt",
-    .didDestroyScr = "didDestroyScr",
-    .didLaunch = "didLaunch",
-    .didSetup = "didSetup",
-    .willCreateScr = "willCreateScr",
-    .willCreateTxt = "willCreateTxt",
-    .willDestroyScr = "willDestroyScr",
-    .willTerminate = "willTerminate",
+    .didCreateScr = 1,
+    .didCreateTxt = 2,
+    .didDestroyScr = 3,
+    .didLaunch = 4,
+    .didSetup = 5,
+    .willCreateScr = 6,
+    .willCreateTxt = 7,
+    .willDestroyScr = 8,
+    .willTerminate = 9,
 };
 
 // Implementation of "methods"
@@ -110,86 +110,86 @@ void hcContextDestroyBase(DialectContext* dc) {
 
 DialectValue hcContextField(
     const DialectContext* dc,
-    const DialectFieldName name
+    int field
 ) {
     var c = (const HCContext*)dc;
 
-    if (strcmp(name, F.didCreateScr) == 0) {
+    if (field == F.didCreateScr) {
         return dialectValueBool(c->didCreateScr);
     }
-    else if (strcmp(name, F.didCreateTxt) == 0) {
+    else if (field == F.didCreateTxt) {
         return dialectValueBool(c->didCreateTxt);
     }
-    else if (strcmp(name, F.didDestroyScr) == 0) {
+    else if (field == F.didDestroyScr) {
         return dialectValueBool(c->didDestroyScr);
     }
-    else if (strcmp(name, F.didLaunch) == 0) {
+    else if (field == F.didLaunch) {
         return dialectValueBool(c->didLaunch);
     }
-    else if (strcmp(name, F.didSetup) == 0) {
+    else if (field == F.didSetup) {
         return dialectValueBool(c->didSetup);
     }
-    else if (strcmp(name, F.willCreateScr) == 0) {
+    else if (field == F.willCreateScr) {
         return dialectValueBool(c->willCreateScr);
     }
-    else if (strcmp(name, F.willCreateTxt) == 0) {
+    else if (field == F.willCreateTxt) {
         return dialectValueBool(c->willCreateTxt);
     }
-    else if (strcmp(name, F.willDestroyScr) == 0) {
+    else if (field == F.willDestroyScr) {
         return dialectValueBool(c->willDestroyScr);
     }
-    else if (strcmp(name, F.willTerminate) == 0) {
+    else if (field == F.willTerminate) {
         return dialectValueBool(c->willTerminate);
     }
 
     return dialectValueString("unknown-field-name");
 }
 
-const char* hcContextRecentField(const DialectContext* dc) {
+int hcContextRecentField(const DialectContext* dc) {
     return ((const HCContext*)dc)->recentField;
 }
 
 void hcContextSetField(
     DialectContext* dc,
-    const DialectFieldName name,
+    int field,
     DialectValue value
 ) {
     var c = (HCContext*)dc;
 
-    if (strcmp(name, F.didCreateScr) == 0) {
+    if (field == F.didCreateScr) {
         c->didCreateScr = value.as.boolean;
     }
-    else if (strcmp(name, F.didCreateTxt) == 0) {
+    else if (field == F.didCreateTxt) {
         c->didCreateTxt = value.as.boolean;
     }
-    else if (strcmp(name, F.didDestroyScr) == 0) {
+    else if (field == F.didDestroyScr) {
         c->didDestroyScr = value.as.boolean;
     }
-    else if (strcmp(name, F.didLaunch) == 0) {
+    else if (field == F.didLaunch) {
         c->didLaunch = value.as.boolean;
     }
-    else if (strcmp(name, F.didSetup) == 0) {
+    else if (field == F.didSetup) {
         c->didSetup = value.as.boolean;
     }
-    else if (strcmp(name, F.willCreateScr) == 0) {
+    else if (field == F.willCreateScr) {
         c->willCreateScr = value.as.boolean;
     }
-    else if (strcmp(name, F.willCreateTxt) == 0) {
+    else if (field == F.willCreateTxt) {
         c->willCreateTxt = value.as.boolean;
     }
-    else if (strcmp(name, F.willDestroyScr) == 0) {
+    else if (field == F.willDestroyScr) {
         c->willDestroyScr = value.as.boolean;
     }
-    else if (strcmp(name, F.willTerminate) == 0) {
+    else if (field == F.willTerminate) {
         c->willTerminate = value.as.boolean;
     }
 }
 
 void hcContextSetRecentField(
     DialectContext* dc,
-    const DialectFieldName name
+    int field
 ) {
-    dialectFieldNameAssign(((HCContext*)dc)->recentField, name);
+    ((HCContext*)dc)->recentField = field;
 }
 
 #endif // DIALECT_IMPLEMENTATION
