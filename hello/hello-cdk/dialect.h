@@ -34,7 +34,6 @@ extern const struct {
     int didDestroyScreen;
     int didDestroyTxt;
     int didLaunch;
-    int didReadInput;
     int didSetup;
     int error;
     int inputKey;
@@ -58,7 +57,6 @@ typedef struct {
     bool didDestroyScreen;
     bool didDestroyTxt;
     bool didLaunch;
-    bool didReadInput;
     bool didSetup;
     char* error;
     int inputKey;
@@ -113,16 +111,15 @@ __typeof__(F) F = {
     .didDestroyScreen = 3,
     .didDestroyTxt = 4,
     .didLaunch = 5,
-    .didReadInput = 6,
-    .didSetup = 7,
-    .error = 8,
-    .inputKey = 9,
-    .isRunning = 10,
-    .willCreateScreen = 11,
-    .willCreateTxt = 12,
-    .willDestroyScreen = 13,
-    .willDestroyTxt = 14,
-    .willTerminate = 15,
+    .didSetup = 6,
+    .error = 7,
+    .inputKey = 8,
+    .isRunning = 9,
+    .willCreateScreen = 10,
+    .willCreateTxt = 11,
+    .willDestroyScreen = 12,
+    .willDestroyTxt = 13,
+    .willTerminate = 14,
 };
 
 const char* dialectFString(int field) {
@@ -140,9 +137,6 @@ const char* dialectFString(int field) {
     }
     if (field == F.didLaunch) {
         return "didLaunch";
-    }
-    if (field == F.didReadInput) {
-        return "didReadInput";
     }
     if (field == F.didSetup) {
         return "didSetup";
@@ -241,9 +235,6 @@ DialectValue hcContextField(
     else if (field == F.didLaunch) {
         return dialectValueBool(c->didLaunch);
     }
-    else if (field == F.didReadInput) {
-        return dialectValueBool(c->didReadInput);
-    }
     else if (field == F.didSetup) {
         return dialectValueBool(c->didSetup);
     }
@@ -300,9 +291,6 @@ void hcContextSetField(
     }
     else if (field == F.didLaunch) {
         c->didLaunch = value.as.boolean;
-    }
-    else if (field == F.didReadInput) {
-        c->didReadInput = value.as.boolean;
     }
     else if (field == F.didSetup) {
         c->didSetup = value.as.boolean;

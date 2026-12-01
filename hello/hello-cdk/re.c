@@ -78,7 +78,7 @@ DialectContext* shouldChangeError(DialectContext* dc) {
     if (
         c->recentField == F.didDestroyScreen &&
         c->didCreateScreen &&
-        !c->didReadInput
+        c->inputKey != KEY_ESC
     ) {
         free(c->error);
         c->error = strdup("Could not create or read the terminal UI.");
@@ -206,7 +206,10 @@ DialectContext* shouldChangeWillTerminate(DialectContext* dc) {
         return dc;
     }
 
-    if (c->recentField == F.didReadInput) {
+    if (
+        c->recentField == F.isRunning &&
+        !c->isRunning
+    ) {
         c->willTerminate = true;
         c->recentField = F.willTerminate;
         return dc;
@@ -329,13 +332,10 @@ int main(void) {
             int key = getchCDKObject(ObjOf(vm->label), NULL);
             hcSet(F.inputKey, dialectValueInt(key));
         } while (c->isRunning);
-        hcSet(F.didReadInput, dialectValueBool(c->inputKey != ERR));
     }
-
-    int status = c->didReadInput ? EXIT_SUCCESS : EXIT_FAILURE;
 
     dialectControllerDestroy(ctrl);
     hcContextDestroy(c);
 
-    return status;
+    return EXIT_SUCCESS;
 }
