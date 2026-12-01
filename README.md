@@ -9,15 +9,9 @@ How you should now work:
 1. Add iOS support by adapting SwiftUI to mobile UX
 1. Add Android support by using 'kotlin' target inside `dialect.yml` to have it transpiled to `dialect.kt` via LLM
 
-# Supported platforms
+# Examples
 
-Currently Dialect only supports development for: macOS, iOS, and Android.
-
-Linux and Windows support is pending.
-
-# Example
-
-Have a look at `example` directory. The `dialect.swift` file is generated for macOS & iOS. The `dialect.kt` file is an equivalent transpilation to Kotlin.
+Have a look at `example` and `hello` directories. The `dialect.swift` file is generated for macOS & iOS. The `dialect.kt` file is an equivalent transpilation to Kotlin. `dialect.h` is manual for now.
 
 # Dependencies
 
