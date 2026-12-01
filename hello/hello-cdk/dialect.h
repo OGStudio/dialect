@@ -2,6 +2,8 @@
 #define DIALECT_H
 
 #include <DialectContext.h>
+#include <stdlib.h>
+#include <string.h>
 
 // F declaration
 
@@ -9,11 +11,15 @@ extern const struct {
     int didCreateScreen;
     int didCreateTxt;
     int didDestroyScreen;
+    int didDestroyTxt;
     int didLaunch;
+    int didReadInput;
     int didSetup;
+    int error;
     int willCreateScreen;
     int willCreateTxt;
     int willDestroyScreen;
+    int willDestroyTxt;
     int willTerminate;
 } F;
 
@@ -27,11 +33,15 @@ typedef struct {
     bool didCreateScreen;
     bool didCreateTxt;
     bool didDestroyScreen;
+    bool didDestroyTxt;
     bool didLaunch;
+    bool didReadInput;
     bool didSetup;
+    char* error;
     bool willCreateScreen;
     bool willCreateTxt;
     bool willDestroyScreen;
+    bool willDestroyTxt;
     bool willTerminate;
 
     int recentField;
@@ -66,12 +76,16 @@ __typeof__(F) F = {
     .didCreateScreen = 1,
     .didCreateTxt = 2,
     .didDestroyScreen = 3,
-    .didLaunch = 4,
-    .didSetup = 5,
-    .willCreateScreen = 6,
-    .willCreateTxt = 7,
-    .willDestroyScreen = 8,
-    .willTerminate = 9,
+    .didDestroyTxt = 4,
+    .didLaunch = 5,
+    .didReadInput = 6,
+    .didSetup = 7,
+    .error = 8,
+    .willCreateScreen = 9,
+    .willCreateTxt = 10,
+    .willDestroyScreen = 11,
+    .willDestroyTxt = 12,
+    .willTerminate = 13,
 };
 
 const char* dialectFString(int field) {
@@ -84,11 +98,20 @@ const char* dialectFString(int field) {
     if (field == F.didDestroyScreen) {
         return "didDestroyScreen";
     }
+    if (field == F.didDestroyTxt) {
+        return "didDestroyTxt";
+    }
     if (field == F.didLaunch) {
         return "didLaunch";
     }
+    if (field == F.didReadInput) {
+        return "didReadInput";
+    }
     if (field == F.didSetup) {
         return "didSetup";
+    }
+    if (field == F.error) {
+        return "error";
     }
     if (field == F.willCreateScreen) {
         return "willCreateScreen";
@@ -98,6 +121,9 @@ const char* dialectFString(int field) {
     }
     if (field == F.willDestroyScreen) {
         return "willDestroyScreen";
+    }
+    if (field == F.willDestroyTxt) {
+        return "willDestroyTxt";
     }
     if (field == F.willTerminate) {
         return "willTerminate";
@@ -117,6 +143,7 @@ DialectContext* hcContextCopy(const DialectContext* dc) {
     *copy = *orig;
     copy->didLaunch = orig->didLaunch;
     copy->didSetup = orig->didSetup;
+    copy->error = orig->error != NULL ? strdup(orig->error) : NULL;
     return (DialectContext *)copy;
 }
 
@@ -142,6 +169,7 @@ HCContext* hcContextCreate(void) {
 }
 
 void hcContextDestroy(HCContext* c) {
+    free(c->error);
     free(c);
 }
 
@@ -164,11 +192,20 @@ DialectValue hcContextField(
     else if (field == F.didDestroyScreen) {
         return dialectValueBool(c->didDestroyScreen);
     }
+    else if (field == F.didDestroyTxt) {
+        return dialectValueBool(c->didDestroyTxt);
+    }
     else if (field == F.didLaunch) {
         return dialectValueBool(c->didLaunch);
     }
+    else if (field == F.didReadInput) {
+        return dialectValueBool(c->didReadInput);
+    }
     else if (field == F.didSetup) {
         return dialectValueBool(c->didSetup);
+    }
+    else if (field == F.error) {
+        return dialectValueString(c->error);
     }
     else if (field == F.willCreateScreen) {
         return dialectValueBool(c->willCreateScreen);
@@ -178,6 +215,9 @@ DialectValue hcContextField(
     }
     else if (field == F.willDestroyScreen) {
         return dialectValueBool(c->willDestroyScreen);
+    }
+    else if (field == F.willDestroyTxt) {
+        return dialectValueBool(c->willDestroyTxt);
     }
     else if (field == F.willTerminate) {
         return dialectValueBool(c->willTerminate);
@@ -206,11 +246,22 @@ void hcContextSetField(
     else if (field == F.didDestroyScreen) {
         c->didDestroyScreen = value.as.boolean;
     }
+    else if (field == F.didDestroyTxt) {
+        c->didDestroyTxt = value.as.boolean;
+    }
     else if (field == F.didLaunch) {
         c->didLaunch = value.as.boolean;
     }
+    else if (field == F.didReadInput) {
+        c->didReadInput = value.as.boolean;
+    }
     else if (field == F.didSetup) {
         c->didSetup = value.as.boolean;
+    }
+    else if (field == F.error) {
+        var error = value.as.str != NULL ? strdup(value.as.str) : NULL;
+        free(c->error);
+        c->error = error;
     }
     else if (field == F.willCreateScreen) {
         c->willCreateScreen = value.as.boolean;
@@ -220,6 +271,9 @@ void hcContextSetField(
     }
     else if (field == F.willDestroyScreen) {
         c->willDestroyScreen = value.as.boolean;
+    }
+    else if (field == F.willDestroyTxt) {
+        c->willDestroyTxt = value.as.boolean;
     }
     else if (field == F.willTerminate) {
         c->willTerminate = value.as.boolean;

@@ -55,6 +55,33 @@ DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
     return dc;
 }
 
+DialectContext* shouldChangeError(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didDestroyScreen &&
+        !c->didCreateScreen
+    ) {
+        free(c->error);
+        c->error = strdup("Could not initialize the terminal screen.");
+        c->recentField = F.error;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.didDestroyScreen &&
+        c->didCreateScreen &&
+        !c->didReadInput
+    ) {
+        free(c->error);
+        c->error = strdup("Could not create or read the terminal UI.");
+        c->recentField = F.error;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
 DialectContext* shouldChangeWillCreateScreen(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (c->recentField == F.didLaunch) {
@@ -84,9 +111,51 @@ DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
 
 DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (c->recentField == F.willTerminate) {
+    if (c->recentField == F.didDestroyTxt) {
         c->willDestroyScreen = true;
         c->recentField = F.willDestroyScreen;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillDestroyTxt(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (c->recentField == F.willTerminate) {
+        c->willDestroyTxt = true;
+        c->recentField = F.willDestroyTxt;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillTerminate(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateScreen &&
+        !c->didCreateScreen
+    ) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.didCreateTxt &&
+        !c->didCreateTxt
+    ) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
+        return dc;
+    }
+
+    if (c->recentField == F.didReadInput) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
         return dc;
     }
 
@@ -125,6 +194,11 @@ HCVM* hcVM(void) {
 }
 
 // Effects
+void hcReportError(DialectContext* dc) {
+    var c = (const HCContext*)dc;
+    fprintf(stderr, "%s\n", c->error);
+}
+
 void hcWillCreateScreen(DialectContext* dc) {
     (void)dc;
     var screen = initCDKScreen(NULL);
@@ -158,36 +232,61 @@ void hcWillDestroyScreen(DialectContext* dc) {
     hcSet(F.didDestroyScreen, dialectValueBool(true));
 }
 
-int main(void) {
-    printf("Hello, world\n");
+void hcWillDestroyTxt(DialectContext* dc) {
+    var c = (const HCContext*)dc;
+    if (c->didCreateTxt) {
+        var label = hcVM()->label;
+        eraseCDKLabel(label);
+        destroyCDKLabel(label);
+    }
+    hcSet(F.didDestroyTxt, dialectValueBool(true));
+}
 
+int main(void) {
     var c = hcContextCreate();
     var dc = (DialectContext *)c;
     hcComponent()->ctrl = dialectControllerCreate(dc);
     var ctrl = hcComponent()->ctrl;
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
+    dialectControllerRegisterFunction(ctrl, shouldChangeError);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScreen);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateTxt);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScreen);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyTxt);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillTerminate);
     // Debug print
     dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
 
     // Oneliners
     const DialectOneliner oneliners[] = {
+        {F.error, hcReportError},
         {F.willCreateScreen, hcWillCreateScreen},
         {F.willCreateTxt, hcWillCreateTxt},
         {F.willDestroyScreen, hcWillDestroyScreen},
+        {F.willDestroyTxt, hcWillDestroyTxt},
     };
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 
     dialectControllerSet(ctrl, F.didSetup, dialectValueBool(true));
 
-    // TODO Future main loop place
+    if (c->didCreateTxt) {
+        var vm = hcVM();
+        curs_set(0);
+        set_escdelay(50);
+        refreshCDKScreen(vm->screen);
+        do {
+            vm->inputKey = getchCDKObject(ObjOf(vm->label), NULL);
+        } while (
+            vm->inputKey != KEY_ESC &&
+            vm->inputKey != ERR
+        );
+        hcSet(F.didReadInput, dialectValueBool(vm->inputKey != ERR));
+    }
 
-    dialectControllerSet(ctrl, F.willTerminate, dialectValueBool(true));
+    int status = c->didReadInput ? EXIT_SUCCESS : EXIT_FAILURE;
 
     dialectControllerDestroy(ctrl);
     hcContextDestroy(c);
 
-    return EXIT_SUCCESS;
+    return status;
 }
