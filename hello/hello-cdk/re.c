@@ -117,13 +117,25 @@ DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc) {
         return dc;
     }
 
+    if (
+        c->recentField == F.willTerminate &&
+        !c->didCreateTxt
+    ) {
+        c->willDestroyScreen = true;
+        c->recentField = F.willDestroyScreen;
+        return dc;
+    }
+
     c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return dc;
 }
 
 DialectContext* shouldChangeWillDestroyTxt(DialectContext* dc) {
     var c = (HCContext*)dc;
-    if (c->recentField == F.willTerminate) {
+    if (
+        c->recentField == F.willTerminate &&
+        c->didCreateTxt
+    ) {
         c->willDestroyTxt = true;
         c->recentField = F.willDestroyTxt;
         return dc;
@@ -233,12 +245,10 @@ void hcWillDestroyScreen(DialectContext* dc) {
 }
 
 void hcWillDestroyTxt(DialectContext* dc) {
-    var c = (const HCContext*)dc;
-    if (c->didCreateTxt) {
-        var label = hcVM()->label;
-        eraseCDKLabel(label);
-        destroyCDKLabel(label);
-    }
+    (void)dc;
+    var label = hcVM()->label;
+    eraseCDKLabel(label);
+    destroyCDKLabel(label);
     hcSet(F.didDestroyTxt, dialectValueBool(true));
 }
 
