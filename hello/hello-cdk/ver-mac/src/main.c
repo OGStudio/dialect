@@ -131,8 +131,7 @@ int main(void) {
     hcComponent()->ctrl = dialectControllerCreate(dc);
     var ctrl = hcComponent()->ctrl;
     hcRegisterShoulds(ctrl);
-    // Debug print
-    dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
+    // dialectControllerRegisterCallback(ctrl, hcLogStateChanges);
 
     hcRegisterEffects(ctrl);
 
