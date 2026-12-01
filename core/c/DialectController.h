@@ -1,15 +1,20 @@
 // C port of core/swift/DialectController.swift
-// Define DIALECT_CONTROLLER_IMPLEMENTATION in one translation unit to emit definitions
+// Define DIALECT_CONTROLLER_IMPLEMENTATION in one translation unit after defining DialectValue
 
 #ifndef DIALECT_CONTROLLER_H
 #define DIALECT_CONTROLLER_H
 
 #include "DialectContext.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 typedef DialectContext* (*DialectFunction)(DialectContext* ctx);
 
 typedef struct {
-    DialectFieldName fieldName;
+    int field;
     DialectCallback cb;
 } DialectCallbackEntry;
 
@@ -32,11 +37,10 @@ void dialectControllerRegisterCallback(
     DialectController* ctrl,
     DialectCallback cb
 );
-// Copies up to 15 bytes of fieldName and null-terminates it.
-// NULL or an empty name registers a plain callback.
+// DIALECT_CONTEXT_RECENT_FIELD_NONE registers an unfiltered callback.
 void dialectControllerRegisterFieldCallback(
     DialectController* ctrl,
-    const DialectFieldName fieldName,
+    int field,
     DialectCallback cb
 );
 void dialectControllerRegisterFunction(
@@ -48,7 +52,7 @@ void dialectControllerProcessQueue(DialectController* ctrl);
 void dialectControllerReportContext(DialectController* ctrl);
 void dialectControllerSet(
     DialectController* ctrl,
-    const DialectFieldName fieldName,
+    int field,
     DialectValue value
 );
 
@@ -60,10 +64,6 @@ void growQueue(DialectController* ctrl);
 #define DIALECT_CONTROLLER_IMPLEMENTATION_ONCE
 
 #include "registerOneliners.h"
-
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 DialectController* dialectControllerCreate(DialectContext* ctx) {
     DialectController* ctrl = (DialectController*)calloc(1, sizeof(DialectController));
@@ -96,8 +96,7 @@ void dialectControllerExecuteFunctions(DialectController* ctrl) {
     ctrl->queueCount--;
 
     // Keep SSOT: Only allow single field change per should-function
-    DialectFieldName cRecentField;
-    dialectFieldNameAssign(cRecentField, c->recentField(c));
+    int cRecentField = c->recentField(c);
     ctrl->context->setRecentField(ctrl->context, cRecentField);
     DialectValue cField = c->field(c, cRecentField);
     ctrl->context->setField(ctrl->context, cRecentField, cField);
@@ -107,7 +106,7 @@ void dialectControllerExecuteFunctions(DialectController* ctrl) {
         // Mirror Swift value semantics: each should-function receives its own copy
         DialectContext* copy = ctrl->context->copy(ctrl->context);
         DialectContext* ctx = ctrl->functions[i](copy);
-        if (strcmp(ctx->recentField(ctx), DIALECT_CONTEXT_RECENT_FIELD_NONE) != 0) {
+        if (ctx->recentField(ctx) != DIALECT_CONTEXT_RECENT_FIELD_NONE) {
             growQueue(ctrl);
             ctrl->queue[ctrl->queueCount] = ctx;
             ctrl->queueCount++;
@@ -140,16 +139,15 @@ void dialectControllerRegisterCallback(
     DialectController* ctrl,
     DialectCallback cb
 ) {
-    dialectControllerRegisterFieldCallback(ctrl, NULL, cb);
+    dialectControllerRegisterFieldCallback(ctrl, DIALECT_CONTEXT_RECENT_FIELD_NONE, cb);
 }
 
 void dialectControllerRegisterFieldCallback(
     DialectController* ctrl,
-    const DialectFieldName fieldName,
+    int field,
     DialectCallback cb
 ) {
-    DialectOneliner item = {.cb = cb};
-    dialectFieldNameAssign(item.field, fieldName);
+    DialectOneliner item = {.field = field, .cb = cb};
     dialectRegisterOneliners(ctrl, &item, 1);
 }
 
@@ -177,8 +175,10 @@ void dialectControllerRegisterFunction(
 void dialectControllerReportContext(DialectController* ctrl) {
     for (size_t i = 0; i < ctrl->callbacksCount; i++) {
         DialectCallbackEntry* entry = &ctrl->callbacks[i];
-        if (entry->fieldName[0] == '\0' ||
-            strcmp(ctrl->context->recentField(ctrl->context), entry->fieldName) == 0) {
+        if (
+            entry->field == DIALECT_CONTEXT_RECENT_FIELD_NONE ||
+            ctrl->context->recentField(ctrl->context) == entry->field
+        ) {
             entry->cb(ctrl->context);
         }
     }
@@ -186,14 +186,12 @@ void dialectControllerReportContext(DialectController* ctrl) {
 
 void dialectControllerSet(
     DialectController* ctrl,
-    const DialectFieldName fieldName,
+    int field,
     DialectValue value
 ) {
-    DialectFieldName name;
-    dialectFieldNameAssign(name, fieldName);
     DialectContext* c = ctrl->context->copy(ctrl->context);
-    c->setField(c, name, value);
-    c->setRecentField(c, name);
+    c->setField(c, field, value);
+    c->setRecentField(c, field);
 
     growQueue(ctrl);
     ctrl->queue[ctrl->queueCount] = c;

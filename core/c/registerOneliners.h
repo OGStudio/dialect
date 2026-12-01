@@ -5,11 +5,15 @@
 #define REGISTER_ONELINERS_H
 
 #include "DialectContext.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 struct DialectController;
 
 typedef struct {
-    DialectFieldName field;
+    int field;
     DialectCallback cb;
 } DialectOneliner;
 
@@ -26,10 +30,6 @@ void dialectRegisterOneliners(
 #define REGISTER_ONELINERS_IMPLEMENTATION_ONCE
 
 #include "DialectController.h"
-
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 // Register several oneliner callbacks to a controller.
 // items is an array of { field, cb } pairs mirroring the Swift
@@ -52,7 +52,7 @@ void dialectRegisterOneliners(
     }
     for (size_t i = 0; i < count; i++) {
         DialectCallbackEntry* entry = &callbacks[ctrl->callbacksCount + i];
-        dialectFieldNameAssign(entry->fieldName, items[i].field);
+        entry->field = items[i].field;
         entry->cb = items[i].cb;
     }
     free(ctrl->callbacks);

@@ -1,12 +1,56 @@
 // C port of core/test/swift/tests.swift
-#include "DialectController.h"
-#include "registerOneliners.h"
-
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
+typedef enum {
+    D_VALUE_NONE = 0,
+    D_VALUE_BOOL,
+    D_VALUE_STRING,
+    D_VALUE_INT,
+} DialectValueKind;
+
+struct DialectValue {
+    DialectValueKind kind;
+    union {
+        bool boolean;
+        int integer;
+        char* str; // owned copy when kind == D_VALUE_STRING
+    } as;
+};
+
+#define DIALECT_CONTROLLER_IMPLEMENTATION
+#define DIALECT_STD_FUN_IMPLEMENTATION_BOOL
+#define DIALECT_STD_FUN_IMPLEMENTATION_INT
+#define DIALECT_STD_FUN_IMPLEMENTATION_NONE
+#define DIALECT_STD_FUN_IMPLEMENTATION_STRING
+#define DIALECT_STD_FUN_IMPLEMENTATION
+#define REGISTER_ONELINERS_IMPLEMENTATION
+#include "DialectController.h"
+#include "dialectStdFun.h"
+#include "registerOneliners.h"
+
 #define var __auto_type
+
+void dialectValueFree(DialectValue* v) {
+    if (
+        v != NULL &&
+        v->kind == D_VALUE_STRING
+    ) {
+        free(v->as.str);
+        v->as.str = NULL;
+    }
+}
+
+const struct {
+    int didLaunch;
+    int host;
+    int sometimes;
+} F = {
+    .didLaunch = 1,
+    .host = 2,
+    .sometimes = 3,
+};
 
 // Sample Context used for testing
 typedef struct {
@@ -14,7 +58,7 @@ typedef struct {
     bool didLaunch;
     char* host;
     char* sometimes; // NULL = .none
-    DialectFieldName recentField;
+    int recentField;
 } ExampleContext;
 
 ExampleContext* exampleContextCreate(void);
@@ -22,17 +66,17 @@ void exampleContextDestroy(ExampleContext* c);
 void exampleContextDestroyBase(DialectContext* ctx);
 DialectValue exampleContextField(
     const DialectContext* ctx,
-    const DialectFieldName name
+    int field
 );
-const char* exampleContextRecentField(const DialectContext* ctx);
+int exampleContextRecentField(const DialectContext* ctx);
 void exampleContextSetField(
     DialectContext* ctx,
-    const DialectFieldName name,
+    int field,
     DialectValue value
 );
 void exampleContextSetRecentField(
     DialectContext* ctx,
-    const DialectFieldName name
+    int field
 );
 
 DialectContext* exampleContextCopy(const DialectContext* ctx) {
@@ -75,36 +119,36 @@ void exampleContextDestroyBase(DialectContext* ctx) {
 
 DialectValue exampleContextField(
     const DialectContext* ctx,
-    const DialectFieldName name
+    int field
 ) {
     var c = (const ExampleContext*)ctx;
-    if (strcmp(name, "didLaunch") == 0) {
+    if (field == F.didLaunch) {
         return dialectValueBool(c->didLaunch);
-    } else if (strcmp(name, "host") == 0) {
+    } else if (field == F.host) {
         return dialectValueString(c->host);
-    } else if (strcmp(name, "sometimes") == 0) {
+    } else if (field == F.sometimes) {
         return c->sometimes != NULL ? dialectValueString(c->sometimes) : dialectValueNone();
     }
 
     return dialectValueString("unknown-field-name");
 }
 
-const char* exampleContextRecentField(const DialectContext* ctx) {
+int exampleContextRecentField(const DialectContext* ctx) {
     return ((const ExampleContext*)ctx)->recentField;
 }
 
 void exampleContextSetField(
     DialectContext* ctx,
-    const DialectFieldName name,
+    int field,
     DialectValue value
 ) {
     var c = (ExampleContext*)ctx;
-    if (strcmp(name, "didLaunch") == 0) {
+    if (field == F.didLaunch) {
         c->didLaunch = value.as.boolean;
-    } else if (strcmp(name, "host") == 0) {
+    } else if (field == F.host) {
         free(c->host);
         c->host = strdup(value.as.str);
-    } else if (strcmp(name, "sometimes") == 0) {
+    } else if (field == F.sometimes) {
         free(c->sometimes);
         c->sometimes = value.kind == D_VALUE_NONE ? NULL : strdup(value.as.str);
     }
@@ -112,47 +156,47 @@ void exampleContextSetField(
 
 void exampleContextSetRecentField(
     DialectContext* ctx,
-    const DialectFieldName name
+    int field
 ) {
-    dialectFieldNameAssign(((ExampleContext*)ctx)->recentField, name);
+    ((ExampleContext*)ctx)->recentField = field;
 }
 
 // Should function for altering context
 DialectContext* shouldChangeDidLaunch(DialectContext* ctx) {
     var c = (ExampleContext*)ctx;
-    if (strcmp(c->recentField, "host") == 0) {
+    if (c->recentField == F.host) {
         c->didLaunch = true;
-        dialectFieldNameAssign(c->recentField, "didLaunch");
+        c->recentField = F.didLaunch;
         return ctx;
     }
 
-    dialectFieldNameAssign(c->recentField, DIALECT_CONTEXT_RECENT_FIELD_NONE);
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
     return ctx;
 }
 
-// Validate field access by name
+// Validate field access by ID
 bool t01_ExampleContext_field(void) {
     var c = exampleContextCreate();
     c->host = strdup("abc");
     var dc = (DialectContext *)c;
-    var host = dc->field(dc, "host");
+    var host = dc->field(dc, F.host);
     bool ok = strcmp(c->host, host.as.str) == 0;
     dialectValueFree(&host);
     exampleContextDestroy(c);
     return ok;
 }
 
-// Validate field access by name for optional value
+// Validate field access by ID for optional value
 bool t02_ExampleContext_field_optional(void) {
     var c = exampleContextCreate();
     var dc = (DialectContext *)c;
 
-    var sometimes = dc->field(dc, "sometimes");
+    var sometimes = dc->field(dc, F.sometimes);
     bool wasEmpty = sometimes.kind == D_VALUE_NONE;
     dialectValueFree(&sometimes);
 
     c->sometimes = strdup("def");
-    sometimes = dc->field(dc, "sometimes");
+    sometimes = dc->field(dc, F.sometimes);
     bool matches = strcmp(c->sometimes, sometimes.as.str) == 0;
     dialectValueFree(&sometimes);
 
@@ -160,31 +204,31 @@ bool t02_ExampleContext_field_optional(void) {
     return wasEmpty && matches;
 }
 
-// Validate changing field value by name
+// Validate changing field value by ID
 bool t03_ExampleContext_setField(void) {
     var c = exampleContextCreate();
     c->didLaunch = true;
     var dc = (DialectContext *)c;
-    dc->setField(dc, "didLaunch", dialectValueBool(false));
+    dc->setField(dc, F.didLaunch, dialectValueBool(false));
     bool ok = (c->didLaunch == false);
     exampleContextDestroy(c);
     return ok;
 }
 
-// Validate changing field optional value by name
+// Validate changing field optional value by ID
 bool t04_ExampleContext_setField_optional(void) {
     var c = exampleContextCreate();
     c->sometimes = strdup("anything");
     var dc = (DialectContext *)c;
-    dc->setField(dc, "sometimes", dialectValueNone());
-    var sometimes = dc->field(dc, "sometimes");
+    dc->setField(dc, F.sometimes, dialectValueNone());
+    var sometimes = dc->field(dc, F.sometimes);
     bool cleared = sometimes.kind == D_VALUE_NONE;
     dialectValueFree(&sometimes);
 
     sometimes = dialectValueString("make it quick");
-    dc->setField(dc, "sometimes", sometimes);
+    dc->setField(dc, F.sometimes, sometimes);
     dialectValueFree(&sometimes);
-    sometimes = dc->field(dc, "sometimes");
+    sometimes = dc->field(dc, F.sometimes);
     bool matches = sometimes.kind == D_VALUE_STRING &&
         strcmp(sometimes.as.str, "make it quick") == 0;
     dialectValueFree(&sometimes);
@@ -203,7 +247,7 @@ bool t05_DialectController_executeFunctions_set(void) {
     ctrl->isProcessingQueue = true;
 
     var host = dialectValueString("123");
-    dialectControllerSet(ctrl, "host", host);
+    dialectControllerSet(ctrl, F.host, host);
     dialectValueFree(&host);
 
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
@@ -228,7 +272,7 @@ bool t06_DialectController_processQueue(void) {
 
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
     var host = dialectValueString("123");
-    dialectControllerSet(ctrl, "host", host);
+    dialectControllerSet(ctrl, F.host, host);
     dialectValueFree(&host);
 
     bool ok = c->didLaunch;
@@ -250,10 +294,10 @@ bool t07_DialectController_registerFieldCallback_match(void) {
     var dc = (DialectContext *)c;
     g_callbackHost = NULL;
     c->host = strdup("123");
-    dialectFieldNameAssign(c->recentField, "host");
+    c->recentField = F.host;
     var ctrl = dialectControllerCreate(dc);
 
-    dialectControllerRegisterFieldCallback(ctrl, "host", &cbHost);
+    dialectControllerRegisterFieldCallback(ctrl, F.host, &cbHost);
     dialectControllerReportContext(ctrl);
 
     bool ok = g_callbackHost != NULL && strcmp(c->host, g_callbackHost) == 0;
@@ -270,10 +314,10 @@ bool t08_DialectController_registerFieldCallback_mismatch(void) {
     var dc = (DialectContext *)c;
     g_callbackHost = NULL;
     c->host = strdup("123");
-    dialectFieldNameAssign(c->recentField, "host");
+    c->recentField = F.host;
     var ctrl = dialectControllerCreate(dc);
 
-    dialectControllerRegisterFieldCallback(ctrl, "didLaunch", &cbHost);
+    dialectControllerRegisterFieldCallback(ctrl, F.didLaunch, &cbHost);
     dialectControllerReportContext(ctrl);
 
     bool ok = g_callbackHost == NULL;
@@ -297,13 +341,13 @@ bool t09_ExampleContext_registerOneliners(void) {
     var dc = (DialectContext *)c;
     var ctrl = dialectControllerCreate(dc);
     const DialectOneliner oneliners[] = {
-        {"host", cbCount},
-        {"host", cbCount},
+        {F.host, cbCount},
+        {F.host, cbCount},
     };
     dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
 
     var host = dialectValueString("abc");
-    dialectControllerSet(ctrl, "host", host);
+    dialectControllerSet(ctrl, F.host, host);
     dialectValueFree(&host);
 
     bool ok = g_callbackCount == 2;
