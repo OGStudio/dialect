@@ -71,7 +71,7 @@ screen lifecycle identifiers. Follow the established names `didCreateTxt`,
 **Evidence** [Dialect code layout](../AGENTS.md#code-layout), Git Budget
 R055–R057, `344a7e4`, `0bb5faf`, and the callback rename in chat.
 
-### R004 Includes and implementation order
+### R004 Includes, implementation order, and local types
 
 **C single headers · Build check**
 
@@ -287,8 +287,8 @@ layout under [`mj/hello`](../../mj/hello).
 
 **hello-cdk macOS · Build check**
 
-`util/build-mac` builds the pinned CDK archive on a cache miss, verifies
-its checksum, and compiles `ver-mac/src/main.c` in C99 mode. It links the
+`util/build-mac` verifies and builds the pinned CDK archive on a cache miss,
+then compiles `ver-mac/src/main.c` in C99 mode. It links the
 CDK static archive and ncurses into `ver-mac/.build/hello-cdk`.
 `util/run-mac` launches that binary in the current terminal. Verify the
 dependency step on an empty cache when changing archive or configure logic.
@@ -336,7 +336,9 @@ layout follows `eaf8913`, which removed that temporary archive.
 Use the exact revision with [the file-summary guide](file-summary.md) when
 studying a historical source file.
 
-Verified against `eaf8913` on 2026-12-01 on macOS:
+### macOS verification on 2026-12-01
+
+The checks used revision `eaf8913`.
 
 - **Source and links** — all three step entries are tracked relative symlinks
   and resolve to the root `util/step` files.
