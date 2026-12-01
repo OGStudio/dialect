@@ -1,7 +1,10 @@
 #ifndef DIALECT_H
 #define DIALECT_H
 
+#include <cdk.h>
 #include <DialectContext.h>
+#include <DialectController.h>
+#include <registerOneliners.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,6 +93,22 @@ void hcContextSetRecentField(
     DialectContext* dc,
     int field
 );
+
+void hcRegisterEffects(DialectController* ctrl);
+void hcRegisterShoulds(DialectController* ctrl);
+void hcSet(
+    int field,
+    DialectValue value
+);
+
+DialectContext* shouldChangeDidLaunch(DialectContext* dc);
+DialectContext* shouldChangeError(DialectContext* dc);
+DialectContext* shouldChangeIsRunning(DialectContext* dc);
+DialectContext* shouldChangeWillCreateScreen(DialectContext* dc);
+DialectContext* shouldChangeWillCreateTxt(DialectContext* dc);
+DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc);
+DialectContext* shouldChangeWillDestroyTxt(DialectContext* dc);
+DialectContext* shouldChangeWillTerminate(DialectContext* dc);
 
 #if defined(DIALECT_IMPLEMENTATION)
 
@@ -328,6 +347,208 @@ void hcContextSetRecentField(
     int field
 ) {
     ((HCContext*)dc)->recentField = field;
+}
+
+void hcSet(
+    int field,
+    DialectValue value
+) {
+    var ctrl = hcComponent()->ctrl;
+    dialectControllerSet(ctrl, field, value);
+}
+
+// Should functions
+DialectContext* shouldChangeDidLaunch(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didSetup &&
+        !c->didLaunch
+    ) {
+        c->didLaunch = true;
+        c->recentField = F.didLaunch;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeError(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didDestroyScreen &&
+        !c->didCreateScreen
+    ) {
+        free(c->error);
+        c->error = strdup("Could not initialize the terminal screen.");
+        c->recentField = F.error;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.didDestroyScreen &&
+        c->didCreateScreen &&
+        c->inputKey != KEY_ESC
+    ) {
+        free(c->error);
+        c->error = strdup("Could not create or read the terminal UI.");
+        c->recentField = F.error;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeIsRunning(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateTxt &&
+        c->didCreateTxt
+    ) {
+        c->isRunning = true;
+        c->recentField = F.isRunning;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.inputKey &&
+        c->inputKey == KEY_ESC
+    ) {
+        c->isRunning = false;
+        c->recentField = F.isRunning;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.inputKey &&
+        c->inputKey == ERR
+    ) {
+        c->isRunning = false;
+        c->recentField = F.isRunning;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillCreateScreen(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (c->recentField == F.didLaunch) {
+        c->willCreateScreen = true;
+        c->recentField = F.willCreateScreen;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillCreateTxt(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateScreen &&
+        c->didCreateScreen
+    ) {
+        c->willCreateTxt = true;
+        c->recentField = F.willCreateTxt;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (c->recentField == F.didDestroyTxt) {
+        c->willDestroyScreen = true;
+        c->recentField = F.willDestroyScreen;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.willTerminate &&
+        !c->didCreateTxt
+    ) {
+        c->willDestroyScreen = true;
+        c->recentField = F.willDestroyScreen;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillDestroyTxt(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.willTerminate &&
+        c->didCreateTxt
+    ) {
+        c->willDestroyTxt = true;
+        c->recentField = F.willDestroyTxt;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeWillTerminate(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateScreen &&
+        !c->didCreateScreen
+    ) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.didCreateTxt &&
+        !c->didCreateTxt
+    ) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.isRunning &&
+        !c->isRunning
+    ) {
+        c->willTerminate = true;
+        c->recentField = F.willTerminate;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+void hcRegisterEffects(DialectController* ctrl) {
+    const DialectOneliner oneliners[] = {
+        {F.error, hcReportError},
+        {F.willCreateScreen, hcWillCreateScreen},
+        {F.willCreateTxt, hcWillCreateTxt},
+        {F.willDestroyScreen, hcWillDestroyScreen},
+        {F.willDestroyTxt, hcWillDestroyTxt},
+    };
+    dialectRegisterOneliners(ctrl, oneliners, sizeof(oneliners) / sizeof(oneliners[0]));
+}
+
+void hcRegisterShoulds(DialectController* ctrl) {
+    dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
+    dialectControllerRegisterFunction(ctrl, shouldChangeError);
+    dialectControllerRegisterFunction(ctrl, shouldChangeIsRunning);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScreen);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateTxt);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScreen);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyTxt);
+    dialectControllerRegisterFunction(ctrl, shouldChangeWillTerminate);
 }
 
 #endif // DIALECT_IMPLEMENTATION
