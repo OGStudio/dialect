@@ -33,10 +33,8 @@ void hcWillDestroyTxt(DialectContext* dc);
 #include <DialectController.h>
 #include <registerOneliners.h>
 
-void otherLogStateChanges(
-    DialectContext* dc,
-    const char* prefix
-) {
+void hcLogStateChanges(DialectContext* dc) {
+    char *prefix = "HC";
     int key = dc->recentField(dc);
     var value = dc->field(dc, key);
     char number[sizeof(int) * CHAR_BIT + 2];
@@ -59,10 +57,6 @@ void otherLogStateChanges(
         text ? text : ""
     );
     dialectValueFree(&value);
-}
-
-void hcLogStateChanges(DialectContext* dc) {
-    otherLogStateChanges(dc, "HC");
 }
 
 // VM
