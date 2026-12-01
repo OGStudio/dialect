@@ -19,6 +19,7 @@ HCComponent* hcComponent(void) {
 
 // Handwritten callbacks used by hcRegisterEffects.
 void hcReportError(DialectContext* dc);
+void hcResetLabelText(DialectContext* dc);
 void hcWillCreateScreen(DialectContext* dc);
 void hcWillCreateTxt(DialectContext* dc);
 void hcWillDestroyScreen(DialectContext* dc);
@@ -76,6 +77,12 @@ void hcReportError(DialectContext* dc) {
     fprintf(stderr, "%s\n", c->error);
 }
 
+void hcResetLabelText(DialectContext* dc) {
+    var c = (const HCContext*)dc;
+    const char* message[] = {c->labelText};
+    setCDKLabelMessage(hcVM()->label, message, 1);
+}
+
 void hcWillCreateScreen(DialectContext* dc) {
     (void)dc;
     var screen = initCDKScreen(NULL);
@@ -86,7 +93,8 @@ void hcWillCreateScreen(DialectContext* dc) {
 void hcWillCreateTxt(DialectContext* dc) {
     (void)dc;
     var vm = hcVM();
-    const char* message[] = {"</B>Hello, World!<!B>"};
+    // Reserve room for the longer message in the fixed-width label window.
+    const char* message[] = {"                 "};
     var label = newCDKLabel(
         vm->screen,
         CENTER,

@@ -41,6 +41,7 @@ extern const struct {
     int error;
     int inputKey;
     int isRunning;
+    int labelText;
     int willCreateScreen;
     int willCreateTxt;
     int willDestroyScreen;
@@ -64,6 +65,7 @@ typedef struct {
     char* error;
     int inputKey;
     bool isRunning;
+    char* labelText;
     bool willCreateScreen;
     bool willCreateTxt;
     bool willDestroyScreen;
@@ -104,6 +106,7 @@ void hcSet(
 DialectContext* shouldChangeDidLaunch(DialectContext* dc);
 DialectContext* shouldChangeError(DialectContext* dc);
 DialectContext* shouldChangeIsRunning(DialectContext* dc);
+DialectContext* shouldChangeLabelText(DialectContext* dc);
 DialectContext* shouldChangeWillCreateScreen(DialectContext* dc);
 DialectContext* shouldChangeWillCreateTxt(DialectContext* dc);
 DialectContext* shouldChangeWillDestroyScreen(DialectContext* dc);
@@ -134,11 +137,12 @@ __typeof__(F) F = {
     .error = 7,
     .inputKey = 8,
     .isRunning = 9,
-    .willCreateScreen = 10,
-    .willCreateTxt = 11,
-    .willDestroyScreen = 12,
-    .willDestroyTxt = 13,
-    .willTerminate = 14,
+    .labelText = 10,
+    .willCreateScreen = 11,
+    .willCreateTxt = 12,
+    .willDestroyScreen = 13,
+    .willDestroyTxt = 14,
+    .willTerminate = 15,
 };
 
 const char* dialectFString(int field) {
@@ -168,6 +172,9 @@ const char* dialectFString(int field) {
     }
     if (field == F.isRunning) {
         return "isRunning";
+    }
+    if (field == F.labelText) {
+        return "labelText";
     }
     if (field == F.willCreateScreen) {
         return "willCreateScreen";
@@ -200,6 +207,7 @@ DialectContext* hcContextCopy(const DialectContext* dc) {
     copy->didLaunch = orig->didLaunch;
     copy->didSetup = orig->didSetup;
     copy->error = orig->error != NULL ? strdup(orig->error) : NULL;
+    copy->labelText = orig->labelText != NULL ? strdup(orig->labelText) : NULL;
     return (DialectContext *)copy;
 }
 
@@ -226,6 +234,7 @@ HCContext* hcContextCreate(void) {
 
 void hcContextDestroy(HCContext* c) {
     free(c->error);
+    free(c->labelText);
     free(c);
 }
 
@@ -265,6 +274,9 @@ DialectValue hcContextField(
     }
     else if (field == F.isRunning) {
         return dialectValueBool(c->isRunning);
+    }
+    else if (field == F.labelText) {
+        return dialectValueString(c->labelText);
     }
     else if (field == F.willCreateScreen) {
         return dialectValueBool(c->willCreateScreen);
@@ -324,6 +336,11 @@ void hcContextSetField(
     }
     else if (field == F.isRunning) {
         c->isRunning = value.as.boolean;
+    }
+    else if (field == F.labelText) {
+        var text = value.as.str != NULL ? strdup(value.as.str) : NULL;
+        free(c->labelText);
+        c->labelText = text;
     }
     else if (field == F.willCreateScreen) {
         c->willCreateScreen = value.as.boolean;
@@ -433,6 +450,35 @@ DialectContext* shouldChangeIsRunning(DialectContext* dc) {
     return dc;
 }
 
+DialectContext* shouldChangeLabelText(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateTxt &&
+        c->didCreateTxt
+    ) {
+        free(c->labelText);
+        c->labelText = strdup("<C></B>Hello, World!<!B>");
+        c->recentField = F.labelText;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.inputKey &&
+        c->isRunning &&
+        c->inputKey != KEY_ESC &&
+        c->inputKey != ERR &&
+        strstr(c->labelText, "Press ESC to quit") == NULL
+    ) {
+        free(c->labelText);
+        c->labelText = strdup("<C>Press ESC to quit");
+        c->recentField = F.labelText;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
 DialectContext* shouldChangeWillCreateScreen(DialectContext* dc) {
     var c = (HCContext*)dc;
     if (c->recentField == F.didLaunch) {
@@ -532,6 +578,7 @@ DialectContext* shouldChangeWillTerminate(DialectContext* dc) {
 void hcRegisterEffects(DialectController* ctrl) {
     const DialectOneliner oneliners[] = {
         {F.error, hcReportError},
+        {F.labelText, hcResetLabelText},
         {F.willCreateScreen, hcWillCreateScreen},
         {F.willCreateTxt, hcWillCreateTxt},
         {F.willDestroyScreen, hcWillDestroyScreen},
@@ -544,6 +591,7 @@ void hcRegisterShoulds(DialectController* ctrl) {
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
     dialectControllerRegisterFunction(ctrl, shouldChangeError);
     dialectControllerRegisterFunction(ctrl, shouldChangeIsRunning);
+    dialectControllerRegisterFunction(ctrl, shouldChangeLabelText);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScreen);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateTxt);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScreen);
