@@ -7,6 +7,9 @@
 #include "DialectContext.h"
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 typedef DialectContext* (*DialectFunction)(DialectContext* ctx);
 
@@ -61,10 +64,6 @@ void growQueue(DialectController* ctrl);
 #define DIALECT_CONTROLLER_IMPLEMENTATION_ONCE
 
 #include "registerOneliners.h"
-
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 DialectController* dialectControllerCreate(DialectContext* ctx) {
     DialectController* ctrl = (DialectController*)calloc(1, sizeof(DialectController));

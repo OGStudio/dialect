@@ -73,18 +73,28 @@ R055–R057, `344a7e4`, `0bb5faf`, and the callback rename in chat.
 
 ### R004 Includes, implementation order, and local types
 
-**C single headers · Build check**
+**C source and headers · Source and build check**
 
-Keep ordinary includes near the top and sort independent groups. Preserve
-the order that puts implementation macros, concrete types, and handwritten
-callback declarations in scope before their implementations use them.
+Put ordinary `#include` directives at the top of every `.c` and `.h` file,
+inside the include guard for a guarded header and before implementation
+defines. Sort independent include groups.
+
+An include that emits a single-header implementation belongs after its
+`*_IMPLEMENTATION` define, with the required types and declarations already
+in scope. Keep explicit implementation includes together after their
+defines, even when another header also reaches one of them transitively.
+For example, the C test implementation block includes `DialectController.h`,
+`dialectStdFun.h`, and `registerOneliners.h` in that order. Inside a
+single header, keep an implementation-dependent include after the once
+guard when it can re-enter that header. [C tests](../core/test/c/tests.c)
+
 In `hello-cdk`, include `<cdk.h>` directly in `dialect.h` because its
 shoulds use `KEY_ESC` and `ERR`. Emit each implementation once per target.
 Use explicit `int` and `bool` for scalar locals. The example uses its existing
 `var` macro for inferred locals and builds it with Clang's C99 mode.
 
 **Evidence** Git Budget R002 and R093, `9011baf`, `fceab25`, and the
-chat decisions on `var` and the unconditional CDK include.
+chat decisions on `var`, the unconditional CDK include, and the C include audit.
 
 ## Dialect and C value ownership
 

@@ -6,6 +6,7 @@
 
 #include "DialectContext.h"
 #include <stdbool.h>
+#include <string.h>
 
 #if defined(DIALECT_STD_FUN_IMPLEMENTATION_BOOL)
 DialectValue dialectValueBool(bool b);
@@ -24,8 +25,6 @@ DialectValue dialectValueString(const char* s);
 
 #if defined(DIALECT_STD_FUN_IMPLEMENTATION) && !defined(DIALECT_STD_FUN_IMPLEMENTATION_ONCE)
 #define DIALECT_STD_FUN_IMPLEMENTATION_ONCE
-
-#include <string.h>
 
 #if defined(DIALECT_STD_FUN_IMPLEMENTATION_BOOL)
 DialectValue dialectValueBool(bool b) {

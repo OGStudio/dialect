@@ -6,6 +6,9 @@
 
 #include "DialectContext.h"
 #include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 struct DialectController;
 
@@ -27,10 +30,6 @@ void dialectRegisterOneliners(
 #define REGISTER_ONELINERS_IMPLEMENTATION_ONCE
 
 #include "DialectController.h"
-
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 // Register several oneliner callbacks to a controller.
 // items is an array of { field, cb } pairs mirroring the Swift
