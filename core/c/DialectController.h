@@ -1,10 +1,12 @@
 // C port of core/swift/DialectController.swift
-// Define DIALECT_CONTROLLER_IMPLEMENTATION in one translation unit to emit definitions
+// Define DIALECT_CONTROLLER_IMPLEMENTATION in one translation unit after defining DialectValue
 
 #ifndef DIALECT_CONTROLLER_H
 #define DIALECT_CONTROLLER_H
 
 #include "DialectContext.h"
+#include <stdbool.h>
+#include <stddef.h>
 
 typedef DialectContext* (*DialectFunction)(DialectContext* ctx);
 

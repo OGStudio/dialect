@@ -1,19 +1,19 @@
 #include <cdk.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define DIALECT_CONTEXT_IMPLEMENTATION
-#define DIALECT_CONTROLLER_IMPLEMENTATION
-#define REGISTER_ONELINERS_IMPLEMENTATION
-#include <DialectContext.h>
-#include <DialectController.h>
-#include <registerOneliners.h>
-
 #define var __auto_type
 
 #define DIALECT_IMPLEMENTATION
+#define DIALECT_STD_FUN_IMPLEMENTATION
 #include "dialect.h"
+
+#define DIALECT_CONTROLLER_IMPLEMENTATION
+#define REGISTER_ONELINERS_IMPLEMENTATION
+#include <DialectController.h>
+#include <registerOneliners.h>
 
 void otherLogStateChanges(
     DialectContext* dc,
@@ -21,10 +21,18 @@ void otherLogStateChanges(
 ) {
     int key = dc->recentField(dc);
     var value = dc->field(dc, key);
-    const char* text = 
-        value.kind == D_VALUE_BOOL
-        ? (value.as.boolean ? "true" : "false")
-        : value.as.str;
+    char number[sizeof(int) * CHAR_BIT + 2];
+    const char* text = "";
+    if (value.kind == D_VALUE_BOOL) {
+        text = value.as.boolean ? "true" : "false";
+    }
+    else if (value.kind == D_VALUE_INT) {
+        snprintf(number, sizeof(number), "%d", value.as.integer);
+        text = number;
+    }
+    else if (value.kind == D_VALUE_STRING) {
+        text = value.as.str;
+    }
     fprintf(
         stderr,
         "ИГР %s k/v: '%s'/'%s'\n",
@@ -75,6 +83,39 @@ DialectContext* shouldChangeError(DialectContext* dc) {
         free(c->error);
         c->error = strdup("Could not create or read the terminal UI.");
         c->recentField = F.error;
+        return dc;
+    }
+
+    c->recentField = DIALECT_CONTEXT_RECENT_FIELD_NONE;
+    return dc;
+}
+
+DialectContext* shouldChangeIsRunning(DialectContext* dc) {
+    var c = (HCContext*)dc;
+    if (
+        c->recentField == F.didCreateTxt &&
+        c->didCreateTxt
+    ) {
+        c->isRunning = true;
+        c->recentField = F.isRunning;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.inputKey &&
+        c->inputKey == KEY_ESC
+    ) {
+        c->isRunning = false;
+        c->recentField = F.isRunning;
+        return dc;
+    }
+
+    if (
+        c->recentField == F.inputKey &&
+        c->inputKey == ERR
+    ) {
+        c->isRunning = false;
+        c->recentField = F.isRunning;
         return dc;
     }
 
@@ -195,7 +236,6 @@ void hcSet(
 
 // VM
 typedef struct {
-    int inputKey;
     CDKLABEL* label;
     CDKSCREEN* screen;
 } HCVM;
@@ -259,6 +299,7 @@ int main(void) {
     var ctrl = hcComponent()->ctrl;
     dialectControllerRegisterFunction(ctrl, shouldChangeDidLaunch);
     dialectControllerRegisterFunction(ctrl, shouldChangeError);
+    dialectControllerRegisterFunction(ctrl, shouldChangeIsRunning);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateScreen);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillCreateTxt);
     dialectControllerRegisterFunction(ctrl, shouldChangeWillDestroyScreen);
@@ -279,18 +320,16 @@ int main(void) {
 
     dialectControllerSet(ctrl, F.didSetup, dialectValueBool(true));
 
-    if (c->didCreateTxt) {
+    if (c->isRunning) {
         var vm = hcVM();
         curs_set(0);
         set_escdelay(50);
         refreshCDKScreen(vm->screen);
         do {
-            vm->inputKey = getchCDKObject(ObjOf(vm->label), NULL);
-        } while (
-            vm->inputKey != KEY_ESC &&
-            vm->inputKey != ERR
-        );
-        hcSet(F.didReadInput, dialectValueBool(vm->inputKey != ERR));
+            int key = getchCDKObject(ObjOf(vm->label), NULL);
+            hcSet(F.inputKey, dialectValueInt(key));
+        } while (c->isRunning);
+        hcSet(F.didReadInput, dialectValueBool(c->inputKey != ERR));
     }
 
     int status = c->didReadInput ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -5,6 +5,7 @@
 #define REGISTER_ONELINERS_H
 
 #include "DialectContext.h"
+#include <stddef.h>
 
 struct DialectController;
 

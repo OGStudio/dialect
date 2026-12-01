@@ -2,8 +2,29 @@
 #define DIALECT_H
 
 #include <DialectContext.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+
+typedef enum {
+    D_VALUE_BOOL,
+    D_VALUE_INT,
+    D_VALUE_STRING,
+} DialectValueKind;
+
+struct DialectValue {
+    DialectValueKind kind;
+    union {
+        bool boolean;
+        int integer;
+        char* str; // owned copy when kind == D_VALUE_STRING
+    } as;
+};
+
+#define DIALECT_STD_FUN_IMPLEMENTATION_BOOL
+#define DIALECT_STD_FUN_IMPLEMENTATION_INT
+#define DIALECT_STD_FUN_IMPLEMENTATION_STRING
+#include <dialectStdFun.h>
 
 // F declaration
 
@@ -16,6 +37,8 @@ extern const struct {
     int didReadInput;
     int didSetup;
     int error;
+    int inputKey;
+    int isRunning;
     int willCreateScreen;
     int willCreateTxt;
     int willDestroyScreen;
@@ -38,6 +61,8 @@ typedef struct {
     bool didReadInput;
     bool didSetup;
     char* error;
+    int inputKey;
+    bool isRunning;
     bool willCreateScreen;
     bool willCreateTxt;
     bool willDestroyScreen;
@@ -70,6 +95,16 @@ void hcContextSetRecentField(
 
 #if defined(DIALECT_IMPLEMENTATION)
 
+void dialectValueFree(DialectValue* v) {
+    if (
+        v != NULL &&
+        v->kind == D_VALUE_STRING
+    ) {
+        free(v->as.str);
+        v->as.str = NULL;
+    }
+}
+
 // F implementation
 
 __typeof__(F) F = {
@@ -81,11 +116,13 @@ __typeof__(F) F = {
     .didReadInput = 6,
     .didSetup = 7,
     .error = 8,
-    .willCreateScreen = 9,
-    .willCreateTxt = 10,
-    .willDestroyScreen = 11,
-    .willDestroyTxt = 12,
-    .willTerminate = 13,
+    .inputKey = 9,
+    .isRunning = 10,
+    .willCreateScreen = 11,
+    .willCreateTxt = 12,
+    .willDestroyScreen = 13,
+    .willDestroyTxt = 14,
+    .willTerminate = 15,
 };
 
 const char* dialectFString(int field) {
@@ -112,6 +149,12 @@ const char* dialectFString(int field) {
     }
     if (field == F.error) {
         return "error";
+    }
+    if (field == F.inputKey) {
+        return "inputKey";
+    }
+    if (field == F.isRunning) {
+        return "isRunning";
     }
     if (field == F.willCreateScreen) {
         return "willCreateScreen";
@@ -207,6 +250,12 @@ DialectValue hcContextField(
     else if (field == F.error) {
         return dialectValueString(c->error);
     }
+    else if (field == F.inputKey) {
+        return dialectValueInt(c->inputKey);
+    }
+    else if (field == F.isRunning) {
+        return dialectValueBool(c->isRunning);
+    }
     else if (field == F.willCreateScreen) {
         return dialectValueBool(c->willCreateScreen);
     }
@@ -262,6 +311,12 @@ void hcContextSetField(
         var error = value.as.str != NULL ? strdup(value.as.str) : NULL;
         free(c->error);
         c->error = error;
+    }
+    else if (field == F.inputKey) {
+        c->inputKey = value.as.integer;
+    }
+    else if (field == F.isRunning) {
+        c->isRunning = value.as.boolean;
     }
     else if (field == F.willCreateScreen) {
         c->willCreateScreen = value.as.boolean;

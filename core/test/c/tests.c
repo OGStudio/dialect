@@ -1,12 +1,46 @@
 // C port of core/test/swift/tests.swift
-#include "DialectController.h"
-#include "registerOneliners.h"
-
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
+typedef enum {
+    D_VALUE_NONE = 0,
+    D_VALUE_BOOL,
+    D_VALUE_STRING,
+    D_VALUE_INT,
+} DialectValueKind;
+
+struct DialectValue {
+    DialectValueKind kind;
+    union {
+        bool boolean;
+        int integer;
+        char* str; // owned copy when kind == D_VALUE_STRING
+    } as;
+};
+
+#define DIALECT_CONTROLLER_IMPLEMENTATION
+#define DIALECT_STD_FUN_IMPLEMENTATION_BOOL
+#define DIALECT_STD_FUN_IMPLEMENTATION_INT
+#define DIALECT_STD_FUN_IMPLEMENTATION_NONE
+#define DIALECT_STD_FUN_IMPLEMENTATION_STRING
+#define DIALECT_STD_FUN_IMPLEMENTATION
+#define REGISTER_ONELINERS_IMPLEMENTATION
+#include "DialectController.h"
+#include "dialectStdFun.h"
+#include "registerOneliners.h"
+
 #define var __auto_type
+
+void dialectValueFree(DialectValue* v) {
+    if (
+        v != NULL &&
+        v->kind == D_VALUE_STRING
+    ) {
+        free(v->as.str);
+        v->as.str = NULL;
+    }
+}
 
 const struct {
     int didLaunch;
